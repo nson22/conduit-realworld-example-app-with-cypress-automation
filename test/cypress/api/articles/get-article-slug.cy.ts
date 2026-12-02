@@ -17,7 +17,7 @@ describe("Articles API tests", () => {
     });
   });
 
-  context("invalid scenarios for endpoint /api/articles", () => {
+  context("invalid scenarios for endpoint /api/articles/{slug}", () => {
     it("should be able to block access without authentication", () => {
       cy.get("@authToken").then((authToken) => {
         cy.getRequest({
@@ -65,5 +65,38 @@ describe("Articles API tests", () => {
     });
   });
 
-  context("valid scenarios for endpoint /api/articles", () => {});
+  context.only("valid scenarios for endpoint /api/articles/{slug}", () => {
+    it("shuold be able to get articles by slug", () => {
+      cy.get("@authToken").then((authToken) => {
+        cy.createArticle(authToken).then((response) => {
+          const slug = response.body.article.slug;
+
+          cy.getRequest({
+            url: "/api/articles",
+            headers: {
+              Authorization: `Bearer ${authToken}`,
+            },
+            qs: { slug },
+          }).then((response) => {
+            expect(response.headers["content-type"]).to.include(
+              "application/json",
+            );
+            expect(response.status).to.eq(200);
+
+            const valid = articleSchema(response.body);
+            expect(valid, ajv.errorsText(articleSchema.errors)).to.eq(true);
+
+            const articles: ArticleResponse[] = response.body.articles;
+            expect(articles).have.length.greaterThan(0);
+
+            for (const article of articles) {
+              for (const [property, value] of Object.entries(article)) {
+                expect(article).to.have.property(property, value);
+              }
+            }
+          });
+        });
+      });
+    });
+  });
 });
