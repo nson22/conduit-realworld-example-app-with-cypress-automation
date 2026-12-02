@@ -16,7 +16,7 @@
     "frontend"
   ],
   "scripts": {
-    "dev": "concurrently --names 'Node,Vite' -c 'green,blue' 'npm run dev -w backend' 'npm run dev -w frontend'",
+    "dev": "concurrently --kill-others-on-fail --names Node,Vite -c green,blue \"npm run dev -w backend\" \"npm run dev -w frontend\"",
     "sqlz": "npx -w backend sequelize-cli",
     "start": "npm run build -w frontend && npm run start -w backend",
     "test": "vitest"
@@ -24,6 +24,7 @@
   "devDependencies": {
     "@vitejs/plugin-react-swc": "^3.2.0",
     "concurrently": "^7.6.0",
+    "jsdom": "^22.1.0",
     "vitest": "^0.29.7"
   }
 }

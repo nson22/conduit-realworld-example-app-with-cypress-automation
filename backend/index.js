@@ -11,6 +11,8 @@ const userRoutes = require("./routes/user");
 const articlesRoutes = require("./routes/articles");
 const profilesRoutes = require("./routes/profiles");
 const tagsRoutes = require("./routes/tags");
+const path = require("node:path");
+const swaggerUi = require("swagger-ui-express");
 
 const app = express();
 app.use(cors());
@@ -35,6 +37,20 @@ app.use("/api/user", userRoutes);
 app.use("/api/articles", articlesRoutes);
 app.use("/api/profiles", profilesRoutes);
 app.use("/api/tags", tagsRoutes);
+app.get("/openapi.yaml", (_req, res) => {
+  res.sendFile(path.join(__dirname, "openapi.yml"));
+});
+
+app.use(
+  "/api-docs",
+  swaggerUi.serve,
+  swaggerUi.setup(null, {
+    swaggerOptions: {
+      url: "/openapi.yaml",
+    },
+  }),
+);
+
 app.get("*", (req, res) =>
   res.status(404).json({ errors: { body: ["Not found"] } }),
 );

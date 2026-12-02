@@ -11,8 +11,10 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "@faker-js/faker": "^8.0.2",
-    "cypress": "^12.17.2",
-    "cypress-mochawesome-reporter": "^3.5.1"
+    "@faker-js/faker": "^10.6.0",
+    "cypress": "^16.4.0",
+    "cypress-mochawesome-reporter": "^5.0.0",
+    "cypress-plugin-api": "^2.12.3",
+    "typescript": "^7.0.2"
   }
 }

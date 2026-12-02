@@ -1,0 +1,15 @@
+export {};
+
+declare global {
+  namespace Cypress {
+    interface Chainable {
+      getRequest(
+        options: Partial<Cypress.RequestOptions>,
+      ): Chainable<Cypress.Response<any>>;
+      postRequest(
+        options: Partial<Cypress.RequestOptions>,
+      ): Chainable<Cypress.Response<any>>;
+      login(email: string, password: string): Chainable<Cypress.Response<any>>;
+    }
+  }
+}

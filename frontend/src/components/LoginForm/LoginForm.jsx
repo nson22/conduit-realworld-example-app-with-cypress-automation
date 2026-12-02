@@ -35,6 +35,8 @@ function LoginForm({ onError }) {
         value={email}
         handler={inputHandler}
         autoFocus
+        data-cy="login-email"
+        autocomplete="off"
       ></FormFieldset>
 
       <FormFieldset
@@ -45,8 +47,14 @@ function LoginForm({ onError }) {
         value={password}
         handler={inputHandler}
         minLength="5"
+        data-cy="login-password"
       ></FormFieldset>
-      <button className="btn btn-lg btn-primary pull-xs-right">Login</button>
+      <button
+        className="btn btn-lg btn-primary pull-xs-right"
+        data-cy="login-submit"
+      >
+        Login
+      </button>
     </form>
   );
 }
