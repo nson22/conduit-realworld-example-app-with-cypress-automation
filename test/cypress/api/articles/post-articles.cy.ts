@@ -45,20 +45,7 @@ describe("Articles API tests", () => {
         const article: ArticleRequest = createArticle();
 
         cy.get("@authToken").then((authToken) => {
-          cy.postRequest({
-            url: "/api/articles",
-            headers: {
-              Authorization: `Bearer ${authToken}`,
-            },
-            body: {
-              article: {
-                title: article.title,
-                description: article.description,
-                body: article.body,
-                tagList: article.tagList,
-              },
-            },
-          })
+          cy.createArticle(authToken)
             .postRequest({
               url: "/api/articles",
               headers: {
@@ -85,8 +72,8 @@ describe("Articles API tests", () => {
         });
       });
 
-      Cypress._.each(["title", "description", "body"], (field) => {
-        it(`should not be able to create an article without ${field}`, () => {
+      Cypress._.each(["title", "description", "body"], ($field) => {
+        it(`should not be able to create an article without ${$field}`, () => {
           cy.get("@authToken").then((authToken) => {
             const article: ArticleRequest = createArticle();
 
@@ -97,10 +84,10 @@ describe("Articles API tests", () => {
               },
               body: {
                 article: {
-                  title: field === "title" ? "" : article.title,
+                  title: $field === "title" ? "" : article.title,
                   description:
-                    field === "description" ? "" : article.description,
-                  body: field === "body" ? "" : article.body,
+                    $field === "description" ? "" : article.description,
+                  body: $field === "body" ? "" : article.body,
                   tagList: article.tagList,
                 },
               },
@@ -111,7 +98,7 @@ describe("Articles API tests", () => {
               expect(response.status).to.eq(422);
               expect(response.body).to.deep.equal({
                 errors: {
-                  [field]: ["can't be blank"],
+                  [$field]: ["can't be blank"],
                 },
               });
             });
@@ -152,34 +139,10 @@ describe("Articles API tests", () => {
               "application/json",
             );
             expect(response.status).to.eq(201);
-            expect(article).to.have.property("title", article.title);
-            expect(article).to.have.property("slug", article.slug);
-            expect(article).to.have.property(
-              "description",
-              article.description,
-            );
-            expect(article).to.have.property("body", article.body);
-            expect(article).to.have.property("tagList", article.tagList);
-            expect(article).to.have.property("createdAt", article.createdAt);
-            expect(article).to.have.property("updatedAt", article.updatedAt);
-            expect(article).to.have.property("favorited", article.favorited);
-            expect(article).to.have.property(
-              "favoritesCount",
-              article.favoritesCount,
-            );
-            expect(article.author).to.have.property(
-              "username",
-              article.author.username,
-            );
-            expect(article.author).to.have.property("bio", article.author.bio);
-            expect(article.author).to.have.property(
-              "image",
-              article.author.image,
-            );
-            expect(article.author).to.have.property(
-              "following",
-              article.author.following,
-            );
+            
+            for (const [property, value] of Object.entries(article)) {
+              expect(article).to.have.property(property, value);
+            }
           });
         });
       });

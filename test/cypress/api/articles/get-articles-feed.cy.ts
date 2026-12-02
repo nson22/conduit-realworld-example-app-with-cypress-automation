@@ -9,7 +9,7 @@ describe("Articles API tests", () => {
         });
       });
 
-      it("should block access without authentication", () => {
+      it("should be able to block access without authentication", () => {
         cy.get("@authToken").then((authToken) => {
           cy.getRequest({
             url: "/api/articles/feed",
@@ -30,7 +30,7 @@ describe("Articles API tests", () => {
         });
       });
 
-      it("should check unexpected query parameters", () => {
+      it("should not be retrive data with an invalid param", () => {
         cy.get("@authToken").then((authToken) => {
           cy.getRequest({
             url: "/api/articles/feed",
@@ -66,7 +66,7 @@ describe("Articles API tests", () => {
       });
 
       //TODO: Create seed data for articles and test the feed endpoint with valid data
-      it("should return articles feed for authenticated user", () => {
+      it("should be able to return articles feed for authenticated user", () => {
         cy.get("@authToken").then((authToken) => {
           cy.getRequest({
             url: "/api/articles/feed",
@@ -84,29 +84,7 @@ describe("Articles API tests", () => {
         });
       });
 
-      it("should return articles feed with limit", () => {
-        cy.get("@authToken").then((authToken) => {
-          cy.getRequest({
-            url: "/api/articles/feed",
-            headers: {
-              Authorization: `Bearer ${authToken}`,
-            },
-            qs: {
-              limit: 5,
-              offset: 0,
-            },
-          }).then((response) => {
-            expect(response.headers["content-type"]).to.include(
-              "application/json",
-            );
-            expect(response.status).to.eq(200);
-            expect(response.body).to.have.property("articles");
-            expect(response.body).to.have.property("articlesCount");
-          });
-        });
-      });
-
-      it("should return articles feed with offset", () => {
+      it("should be able to return articles feed with limit", () => {
         cy.get("@authToken").then((authToken) => {
           cy.getRequest({
             url: "/api/articles/feed",
@@ -128,7 +106,29 @@ describe("Articles API tests", () => {
         });
       });
 
-      it("should return articles feed with limit and offset", () => {
+      it("should be able to return articles feed with offset", () => {
+        cy.get("@authToken").then((authToken) => {
+          cy.getRequest({
+            url: "/api/articles/feed",
+            headers: {
+              Authorization: `Bearer ${authToken}`,
+            },
+            qs: {
+              limit: 5,
+              offset: 0,
+            },
+          }).then((response) => {
+            expect(response.headers["content-type"]).to.include(
+              "application/json",
+            );
+            expect(response.status).to.eq(200);
+            expect(response.body).to.have.property("articles");
+            expect(response.body).to.have.property("articlesCount");
+          });
+        });
+      });
+
+      it("should be able to return articles feed with limit and offset", () => {
         cy.get("@authToken").then((authToken) => {
           cy.getRequest({
             url: "/api/articles/feed",

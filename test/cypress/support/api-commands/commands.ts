@@ -1,3 +1,5 @@
+import { ArticleRequest, createArticle } from "../../fixtures/article";
+
 Cypress.Commands.add(
   "getRequest",
   (options: Partial<Cypress.RequestOptions>) => {
@@ -24,5 +26,24 @@ Cypress.Commands.add("login", (email: string, password: string) => {
   return cy.postRequest({
     url: "/api/users/login",
     body: { user: { email, password } },
+  });
+});
+
+Cypress.Commands.add("createArticle", (authToken: string) => {
+  const article: ArticleRequest = createArticle();
+
+  cy.postRequest({
+    url: "/api/articles",
+    headers: {
+      Authorization: `Bearer ${authToken}`,
+    },
+    body: {
+      article: {
+        title: article.title,
+        description: article.description,
+        body: article.body,
+        tagList: article.tagList,
+      },
+    },
   });
 });

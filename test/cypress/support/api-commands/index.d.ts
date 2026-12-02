@@ -10,6 +10,7 @@ declare global {
         options: Partial<Cypress.RequestOptions>,
       ): Chainable<Cypress.Response<any>>;
       login(email: string, password: string): Chainable<Cypress.Response<any>>;
+      createArticle(authToken: string): Chainable<Cypress.Response<any>>;
     }
   }
 }

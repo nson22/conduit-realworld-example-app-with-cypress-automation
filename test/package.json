@@ -4,14 +4,15 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "open:e2e:prod": "npx cypress open --config-file cypress_prod.config.js",
-    "run:e2e:local": "npx cypress open --config-file cypress_dev.config.js",
-    "run:e2e:prod": "npx cypress run --config-file cypress_prod.config.js"
+    "open:e2e:prod": "npx cypress open --config-file cypress_prod.config.ts",
+    "run:e2e:local": "npx cypress open --config-file cypress_dev.config.ts",
+    "run:e2e:prod": "npx cypress run --config-file cypress_prod.config.ts"
   },
   "author": "",
   "license": "ISC",
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
+    "ajv": "^8.20.0",
     "cypress": "^16.4.0",
     "cypress-mochawesome-reporter": "^5.0.0",
     "cypress-plugin-api": "^2.12.3",
