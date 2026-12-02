@@ -22,6 +22,39 @@ Cypress.Commands.add(
   },
 );
 
+Cypress.Commands.add(
+  "putRequest",
+  (options: Partial<Cypress.RequestOptions>) => {
+    return cy.request({
+      method: "PUT",
+      ...options,
+      failOnStatusCode: false,
+    });
+  },
+);
+
+Cypress.Commands.add(
+  "deleteRequest",
+  (options: Partial<Cypress.RequestOptions>) => {
+    return cy.request({
+      method: "DELETE",
+      ...options,
+      failOnStatusCode: false,
+    });
+  },
+);
+
+Cypress.Commands.add(
+  "patchRequest",
+  (options: Partial<Cypress.RequestOptions>) => {
+    return cy.request({
+      method: "PATCH",
+      ...options,
+      failOnStatusCode: false,
+    });
+  },
+);
+
 Cypress.Commands.add("login", (email: string, password: string) => {
   return cy.postRequest({
     url: "/api/users/login",

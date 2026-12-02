@@ -9,6 +9,15 @@ declare global {
       postRequest(
         options: Partial<Cypress.RequestOptions>,
       ): Chainable<Cypress.Response<any>>;
+      putRequest(
+        options: Partial<Cypress.RequestOptions>,
+      ): Chainable<Cypress.Response<any>>;
+      deleteRequest(
+        options: Partial<Cypress.RequestOptions>,
+      ): Chainable<Cypress.Response<any>>;
+      patchRequest(
+        options: Partial<Cypress.RequestOptions>,
+      ): Chainable<Cypress.Response<any>>;
       login(email: string, password: string): Chainable<Cypress.Response<any>>;
       createArticle(authToken: string): Chainable<Cypress.Response<any>>;
     }

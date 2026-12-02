@@ -19,22 +19,18 @@ describe("Articles API tests", () => {
 
   context("invalid scenarios for endpoint /api/articles/{slug}", () => {
     it("should be able to block access without authentication", () => {
-      cy.get("@authToken").then((authToken) => {
-        cy.getRequest({
-          url: "/api/articles/feed",
-          headers: {
-            Authorization: `Bearer ${authToken}`,
+      cy.getRequest({
+        url: `/api/articles/${encodeURIComponent("slug")}`,
+        headers: {
+          Authorization: ``,
+        },
+      }).then((response) => {
+        expect(response.headers["content-type"]).to.include("application/json");
+        expect(response.status).to.eq(401);
+        expect(response.body).to.deep.equal({
+          errors: {
+            token: ["is missing"],
           },
-        }).then((response) => {
-          expect(response.headers["content-type"]).to.include(
-            "application/json",
-          );
-          expect(response.status).to.eq(401);
-          expect(response.body).to.deep.equal({
-            errors: {
-              token: ["is missing"],
-            },
-          });
         });
       });
     });
@@ -42,12 +38,9 @@ describe("Articles API tests", () => {
     it("should not be retrive data with an invalid param", () => {
       cy.get("@authToken").then((authToken) => {
         cy.getRequest({
-          url: "/api/articles/feed",
+          url: `/api/articles/${encodeURIComponent("slug")}`,
           headers: {
             Authorization: `Bearer ${authToken}`,
-          },
-          qs: {
-            otherParam: "-1",
           },
         }).then((response) => {
           expect(response.headers["content-type"]).to.include(
@@ -72,11 +65,10 @@ describe("Articles API tests", () => {
           const slug = response.body.article.slug;
 
           cy.getRequest({
-            url: "/api/articles",
+            url: `/api/articles/${encodeURIComponent(slug)}`,
             headers: {
               Authorization: `Bearer ${authToken}`,
             },
-            qs: { slug },
           }).then((response) => {
             expect(response.headers["content-type"]).to.include(
               "application/json",
