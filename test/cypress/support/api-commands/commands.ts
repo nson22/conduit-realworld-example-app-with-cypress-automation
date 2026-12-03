@@ -1,4 +1,5 @@
 import { ArticleRequest, createArticle } from "../../fixtures/article";
+import { createUser, UsersRequest } from "../../fixtures/users";
 
 Cypress.Commands.add(
   "getRequest",
@@ -62,6 +63,22 @@ Cypress.Commands.add("login", (email: string, password: string) => {
   });
 });
 
+Cypress.Commands.add("createUser", (email: string, password: string) => {
+  const { user }: UsersRequest = createUser(email, password);
+
+  const newEmail = user.email.replace("@", `${Date.now()}@`);
+  user.email = newEmail;
+
+  cy.writeFile("fixture/newUserData.json", { newEmail }, { encoding: "utf-8" });
+
+ cy.postRequest({
+    url: "/api/users",
+    body: {
+      user,
+    },
+  });
+});
+
 Cypress.Commands.add("createArticle", (authToken: string) => {
   const article: ArticleRequest = createArticle();
 
@@ -71,12 +88,7 @@ Cypress.Commands.add("createArticle", (authToken: string) => {
       Authorization: `Bearer ${authToken}`,
     },
     body: {
-      article: {
-        title: article.title,
-        description: article.description,
-        body: article.body,
-        tagList: article.tagList,
-      },
+      article,
     },
   });
 });

@@ -19,6 +19,14 @@ declare global {
         options: Partial<Cypress.RequestOptions>,
       ): Chainable<Cypress.Response<any>>;
       login(email: string, password: string): Chainable<Cypress.Response<any>>;
+      createUser(
+        email: string,
+        password: string,
+      ): Chainable<Cypress.Response<any>>;
+      saveUserToFixture(
+        username: string,
+        email: string,
+      ): Chainable<Cypress.Response<any>>;
       createArticle(authToken: string): Chainable<Cypress.Response<any>>;
     }
   }

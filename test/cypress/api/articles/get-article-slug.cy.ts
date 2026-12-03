@@ -1,7 +1,5 @@
 import {
-  ArticleRequest,
   ArticleResponse,
-  createArticle,
 } from "../../fixtures/article";
 import Ajv from "ajv";
 import { articleSchema } from "../../fixtures/schemas/article-schema";
@@ -18,7 +16,7 @@ describe("Articles API tests", () => {
   });
 
   context("invalid scenarios for endpoint /api/articles/{slug}", () => {
-    it("should be able to block access without authentication", () => {
+    it("Verify that unauthenticated requests are rejected.", () => {
       cy.getRequest({
         url: `/api/articles/${encodeURIComponent("slug")}`,
         headers: {
@@ -35,7 +33,7 @@ describe("Articles API tests", () => {
       });
     });
 
-    it("should not be retrive data with an invalid param", () => {
+    it("Verify handling of unexpected errors.", () => {
       cy.get("@authToken").then((authToken) => {
         cy.getRequest({
           url: `/api/articles/${encodeURIComponent("slug")}`,
@@ -59,7 +57,7 @@ describe("Articles API tests", () => {
   });
 
   context.only("valid scenarios for endpoint /api/articles/{slug}", () => {
-    it("shuold be able to get articles by slug", () => {
+    it("Verify successful article retrieval.", () => {
       cy.get("@authToken").then((authToken) => {
         cy.createArticle(authToken).then((response) => {
           const slug = response.body.article.slug;

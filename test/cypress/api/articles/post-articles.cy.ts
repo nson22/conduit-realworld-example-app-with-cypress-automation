@@ -14,7 +14,7 @@ describe("Articles API tests", () => {
   });
 
   context("invalid scenarios for endpoint /api/articles", () => {
-    it("should able to block access without authentication", () => {
+    it("Verify that unauthenticated requests are rejected.", () => {
       const article: ArticleRequest = createArticle();
 
       cy.postRequest({
@@ -38,7 +38,7 @@ describe("Articles API tests", () => {
       });
     });
 
-    it("should not be able to create article with same", () => {
+    it("Verify handling of duplicate data.", () => {
       const article: ArticleRequest = createArticle();
 
       cy.get("@authToken").then((authToken) => {
@@ -68,7 +68,7 @@ describe("Articles API tests", () => {
     });
 
     Cypress._.each(["title", "description", "body"], ($field) => {
-      it(`should not be able to create an article without ${$field}`, () => {
+      it(`Verify handling of unexpected errors (without ${$field}).`, () => {
         cy.get("@authToken").then((authToken) => {
           const article: ArticleRequest = createArticle();
 
@@ -111,7 +111,7 @@ describe("Articles API tests", () => {
       });
     });
 
-    it("should be able to create an article", () => {
+    it("Verify successful article creation.", () => {
       cy.get("@authToken").then((authToken) => {
         const article: ArticleRequest = createArticle();
         cy.postRequest({
