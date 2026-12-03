@@ -1,7 +1,6 @@
 function FormFieldset({
   autoFocus,
   children,
-  "data-cy": dataCy,
   handler,
   minLength,
   name,
@@ -16,7 +15,6 @@ function FormFieldset({
       <input
         autoFocus={autoFocus}
         className={`form-control ${normal ? "" : "form-control-lg"}`}
-        data-cy={dataCy}
         minLength={minLength}
         name={name}
         onChange={handler}

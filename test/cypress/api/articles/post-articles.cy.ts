@@ -1,143 +1,164 @@
-import {
-  ArticleRequest,
-  ArticleResponse,
-  createArticle,
-} from "../../fixtures/article";
+import { createArticle } from "../../fixtures/article";
 
-describe("Articles API tests", () => {
-  beforeEach(() => {
-    cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
-      cy.login(EMAIL, PASSWORD).then((response) => {
-        cy.wrap(response.body.user.token).as("authToken");
+describe("POST /api/articles", () => {
+  
+  it("rejects an unauthenticated request", () => {
+    cy.postRequest({
+      url: "/api/articles",
+      body: { article: createArticle() },
+    }).then((response) => {
+      expect(response.status).to.eq(401);
+      expect(response.headers["content-type"]).to.include("application/json");
+      expect(response.body).to.deep.equal({
+        errors: { body: ["You need to login first!"] },
       });
     });
   });
 
-  context("invalid scenarios for endpoint /api/articles", () => {
-    it("Verify that unauthenticated requests are rejected.", () => {
-      const article: ArticleRequest = createArticle();
-
-      cy.postRequest({
-        url: "/api/articles",
-        body: {
-          article: {
-            title: article.title,
-            description: article.description,
-            body: article.body,
-            tagList: article.tagList,
-          },
-        },
-      }).then((response) => {
-        expect(response.headers["content-type"]).to.include("application/json");
-        expect(response.status).to.eq(401);
-        expect(response.body).to.deep.equal({
-          errors: {
-            token: ["is missing"],
-          },
+  context("authenticated requests", () => {
+    beforeEach(() => {
+      cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
+        cy.login(EMAIL, PASSWORD).then((response) => {
+          expect(response.status, "login").to.eq(200);
+          cy.wrap({ Authorization: `Bearer ${response.body.user.token}` }).as(
+            "articleHeaders",
+          );
         });
       });
     });
 
-    it("Verify handling of duplicate data.", () => {
-      const article: ArticleRequest = createArticle();
+    it("rejects a second article with the same title", () => {
+      const body = { article: createArticle() };
 
-      cy.get("@authToken").then((authToken) => {
-        cy.createArticle(authToken)
-          .postRequest({
-            url: "/api/articles",
-            headers: {
-              Authorization: `Bearer ${authToken}`,
-            },
-            body: {
-              article: {
-                title: article.title,
-                description: article.description,
-                body: article.body,
-                tagList: article.tagList,
-              },
-            },
-          })
-          .then((response) => {
-            expect(response.headers["content-type"]).to.include(
-              "application/json",
-            );
-            expect(response.status).to.eq(409);
-            expect(response.body.error.title).to.eq("Title already exists.. ");
+      cy.get<Record<string, string>>("@articleHeaders").then((headers) => {
+        const request = { url: "/api/articles", headers, body };
+
+        cy.postRequest(request).then((creation) => {
+          expect(creation.status, "initial creation").to.eq(201);
+
+          cy.postRequest(request).then((response) => {
+            expect(response.status).to.eq(422);
+            expect(response.headers["content-type"]).to.include("application/json");
+            expect(response.body.errors.body).to.have.length(1);
+            expect(response.body.errors.body[0]).to.contain("Title already exists");
           });
+        });
       });
     });
 
-    Cypress._.each(["title", "description", "body"], ($field) => {
-      it(`Verify handling of unexpected errors (without ${$field}).`, () => {
-        cy.get("@authToken").then((authToken) => {
-          const article: ArticleRequest = createArticle();
+    for (const { field, message } of [
+      { field: "title", message: "A title is required" },
+      { field: "description", message: "A description is required" },
+      { field: "body", message: "An article body is required" },
+    ]) {
+      for (const variant of ["missing", "empty"]) {
+        it(`rejects an article with a ${variant} ${field}`, () => {
+          const validArticle = createArticle();
+          const article =
+            variant === "missing"
+              ? Cypress._.omit(validArticle, field)
+              : { ...validArticle, [field]: "" };
 
+          cy.get<Record<string, string>>("@articleHeaders").then((headers) => {
+            cy.postRequest({
+              url: "/api/articles",
+              headers,
+              body: { article },
+            }).then((response) => {
+              expect(response.status).to.eq(422);
+              expect(response.headers["content-type"]).to.include("application/json");
+              expect(response.body).to.deep.equal({ errors: { body: [message] } });
+            });
+          });
+        });
+      }
+    }
+
+    for (const { label, body } of [
+      { label: "a missing article object", body: {} },
+      { label: "a null article object", body: { article: null } },
+    ]) {
+      it(`rejects a request with ${label}`, () => {
+        cy.get<Record<string, string>>("@articleHeaders").then((headers) => {
+          cy.postRequest({ url: "/api/articles", headers, body }).then((response) => {
+            expect(response.status).to.be.within(400, 499);
+            expect(response.headers["content-type"]).to.include("application/json");
+          });
+        });
+      });
+    }
+
+    for (const { label, tagList } of [
+      { label: "a string tagList", tagList: "testing" },
+      { label: "a non-string tag", tagList: [123] },
+    ]) {
+      it(`rejects ${label} without saving the article`, () => {
+        const slug = `invalid-tags-${Cypress._.random(100000, 999999)}-${Date.now()}`;
+        const article = { ...createArticle(), title: slug, tagList };
+
+        cy.get<Record<string, string>>("@articleHeaders").then((headers) => {
           cy.postRequest({
             url: "/api/articles",
-            headers: {
-              Authorization: `Bearer ${authToken}`,
-            },
-            body: {
-              article: {
-                title: $field === "title" ? "" : article.title,
-                description:
-                  $field === "description" ? "" : article.description,
-                body: $field === "body" ? "" : article.body,
-                tagList: article.tagList,
-              },
-            },
+            headers,
+            body: { article },
           }).then((response) => {
-            expect(response.headers["content-type"]).to.include(
-              "application/json",
-            );
-            expect(response.status).to.eq(422);
-            expect(response.body).to.deep.equal({
-              errors: {
-                [$field]: ["can't be blank"],
-              },
+            cy.getRequest({ url: `/api/articles/${slug}`, headers }).then((lookup) => {
+              expect(lookup.status, "article lookup after invalid creation").to.eq(404);
+              expect(response.status, "invalid tagList response").to.be.within(400, 499);
+              expect(response.headers["content-type"]).to.include("application/json");
             });
           });
         });
       });
-    });
-  });
+    }
 
-  context("valid scenarios for endpoint /api/articles", () => {
-    beforeEach(() => {
-      cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
-        cy.login(EMAIL, PASSWORD).then((response) => {
-          cy.wrap(response.body.user.token).as("authToken");
+    for (const variant of ["empty", "omitted"]) {
+      it(`creates an article with an ${variant} tagList`, () => {
+        const { title, description, body } = createArticle();
+        const fields = { title, description, body };
+        const article = variant === "empty" ? { ...fields, tagList: [] } : fields;
+
+        cy.get<Record<string, string>>("@articleHeaders").then((headers) => {
+          cy.postRequest({
+            url: "/api/articles",
+            headers,
+            body: { article },
+          }).then((response) => {
+            expect(response.status).to.eq(201);
+            expect(response.headers["content-type"]).to.include("application/json");
+            expect(response.body.article).to.include(fields);
+            expect(response.body.article.tagList).to.deep.equal([]);
+          });
         });
       });
-    });
+    }
 
-    it("Verify successful article creation.", () => {
-      cy.get("@authToken").then((authToken) => {
-        const article: ArticleRequest = createArticle();
+    it("creates an article and persists the submitted fields and tags", () => {
+      const { title, description, body } = createArticle();
+      const fields = { title, description, body };
+      const tagList = ["testing", "automation"];
+
+      cy.get<Record<string, string>>("@articleHeaders").then((headers) => {
         cy.postRequest({
           url: "/api/articles",
-          headers: {
-            Authorization: `Bearer ${authToken}`,
-          },
-          body: {
-            article: {
-              title: `${article.title}`,
-              description: article.description,
-              body: article.body,
-              tagList: article.tagList,
-            },
-          },
+          headers,
+          body: { article: { ...fields, tagList } },
         }).then((response) => {
-          const article = response.body.article as ArticleResponse;
-
-          expect(response.headers["content-type"]).to.include(
-            "application/json",
-          );
           expect(response.status).to.eq(201);
+          expect(response.headers["content-type"]).to.include("application/json");
+          expect(response.body.article).to.include(fields);
+          expect(response.body.article.tagList).to.have.members(tagList);
+          const { slug } = response.body.article;
+          expect(slug).to.be.a("string").and.not.be.empty;
 
-          for (const [property, value] of Object.entries(article)) {
-            expect(article).to.have.property(property, value);
-          }
+          cy.getRequest({
+            url: `/api/articles/${encodeURIComponent(slug)}`,
+            headers,
+          }).then((lookup) => {
+            expect(lookup.status).to.eq(200);
+            expect(lookup.body.article).to.include({ ...fields, slug });
+            expect(lookup.body.article.tagList).to.have.members(tagList);
+          });
         });
       });
     });

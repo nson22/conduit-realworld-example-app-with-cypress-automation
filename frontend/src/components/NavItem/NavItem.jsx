@@ -5,7 +5,7 @@ function NavItem({ icon, text, url, state }) {
 
   return (
     <li className="nav-item">
-      <NavLink className={activeClass} end state={state} to={url}>
+      <NavLink className={activeClass} end state={state} to={url} >
         {icon && <i className={icon}></i>} {text}
       </NavLink>
     </li>

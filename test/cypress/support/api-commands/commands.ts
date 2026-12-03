@@ -71,7 +71,7 @@ Cypress.Commands.add("createUser", (email: string, password: string) => {
 
   cy.writeFile("fixture/newUserData.json", { newEmail }, { encoding: "utf-8" });
 
- cy.postRequest({
+  cy.postRequest({
     url: "/api/users",
     body: {
       user,

@@ -17,7 +17,7 @@ function Navbar() {
         <SourceCodeLink left />
 
         <ul className="nav navbar-nav pull-xs-right">
-          <NavItem text="Home" icon="ion-compose" url="/" />
+          <NavItem text="Home" icon="ion-compose" url="/" data-cy="homeLink" />
 
           {isAuth && (
             <>
@@ -28,8 +28,13 @@ function Navbar() {
 
           {!isAuth && (
             <>
-              <NavItem text="Login" icon="ion-log-in" url="/login" />
-              <NavItem text="Sign up" url="/register" />
+              <NavItem
+                text="Login"
+                icon="ion-log-in"
+                url="/login"
+                data-cy="signInLink"
+              />
+              <NavItem text="Sign up" url="/register" data-cy="signUpLink" />
             </>
           )}
         </ul>

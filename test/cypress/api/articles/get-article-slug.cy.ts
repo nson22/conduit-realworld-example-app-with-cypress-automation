@@ -1,6 +1,4 @@
-import {
-  ArticleResponse,
-} from "../../fixtures/article";
+import { ArticleResponse } from "../../fixtures/article";
 import Ajv from "ajv";
 import { articleSchema } from "../../fixtures/schemas/article-schema";
 
@@ -56,7 +54,7 @@ describe("Articles API tests", () => {
     });
   });
 
-  context.only("valid scenarios for endpoint /api/articles/{slug}", () => {
+  context("valid scenarios for endpoint /api/articles/{slug}", () => {
     it("Verify successful article retrieval.", () => {
       cy.get("@authToken").then((authToken) => {
         cy.createArticle(authToken).then((response) => {
