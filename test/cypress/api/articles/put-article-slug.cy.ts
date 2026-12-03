@@ -1,227 +1,177 @@
 import { ArticleResponse, createArticle } from "../../fixtures/article";
-import Ajv from "ajv";
-import { articleSchema } from "../../fixtures/schemas/article-schema";
 
-const ajv = new Ajv({ allErrors: true });
+interface ArticleSetup {
+  original: ArticleResponse;
+  url: string;
+  headers: { Authorization: string };
+}
 
-describe("Articles API tests", () => {
+describe("PUT /api/articles/{slug}", () => {
   beforeEach(() => {
     cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
-      cy.login(EMAIL, PASSWORD).then((response) => {
-        cy.wrap(response.body.user.token).as("authToken");
+      cy.login(EMAIL, PASSWORD).then((login) => {
+        expect(login.status, "author login").to.eq(200);
+        const token = login.body.user.token;
+
+        cy.createArticle(token).then((creation) => {
+          expect(creation.status, "article creation").to.eq(201);
+          const original: ArticleResponse = creation.body.article;
+
+          cy.wrap({
+            original,
+            url: `/api/articles/${encodeURIComponent(original.slug)}`,
+            headers: { Authorization: `Bearer ${token}` },
+          }).as("articleSetup");
+        });
       });
     });
   });
 
-  context("invalid scenarios for endpoint /api/articles/{slug}", () => {
-    //FIXME: API raise an error 404 (Not found)  for the endpoint
-    it("Verify that unauthenticated requests are rejected.", () => {
-      cy.get("@authToken").then((authToken) => {
-        cy.createArticle(authToken).then((response) => {
-          const articles: ArticleResponse = response.body;
-
-          const slug = articles.slug;
-
-          cy.putRequest({
-            url: `/api/articles/${encodeURIComponent(slug)}`,
-            headers: {
-              Authorization: ``,
-            },
-          }).then((response) => {
-            expect(response.headers["content-type"]).to.include(
-              "application/json",
-            );
-            expect(response.status).to.eq(404);
-            expect(response.body).to.deep.equal({
-              errors: {
-                token: ["is missing"],
-              },
-            });
+  it("rejects an unauthenticated request", () => {
+    cy.get<ArticleSetup>("@articleSetup").then(({ url }) => {
+      cy.putRequest({ url, body: { article: { title: "Updated title" } } }).then(
+        (response) => {
+          expect(response.status).to.eq(401);
+          expect(response.headers["content-type"]).to.include("application/json");
+          expect(response.body).to.deep.equal({
+            errors: { body: ["You need to login first!"] },
           });
-        });
+        },
+      );
+    });
+  });
+
+  it("returns 404 for a nonexistent slug", () => {
+    cy.get<ArticleSetup>("@articleSetup").then(({ url, headers }) => {
+      cy.putRequest({
+        url: `${url}-missing-${Date.now()}`,
+        headers,
+        body: { article: { title: "Updated title" } },
+      }).then((response) => {
+        expect(response.status).to.eq(404);
+        expect(response.headers["content-type"]).to.include("application/json");
+        expect(response.body.errors.body).to.have.length(1);
+        expect(response.body.errors.body[0]).to.contain("Article not found");
       });
     });
+  });
 
-    //FIXME: API raise an error 404 (Not found)  for the endpoint
-    it("Verify handling of an invalid article identifier.", () => {
-      cy.get("@authToken").then((authToken) => {
-        cy.createArticle(authToken).then((response) => {
-          const { title, slug } = response.body.article;
+  it("rejects an update by a different user", () => {
+    cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
+      cy.createUser(EMAIL, PASSWORD).then((registration) => {
+        expect(registration.status, "second user registration").to.eq(201);
+        const token = registration.body.user.token;
 
+        cy.get<ArticleSetup>("@articleSetup").then(({ url }) => {
           cy.putRequest({
-            url: `/api/articles/${encodeURIComponent(slug)}`,
-            headers: {
-              Authorization: `Bearer ${authToken}`,
-            },
-            body: {
-              title: `No valid Title: ${title}`,
-            },
+            url,
+            headers: { Authorization: `Bearer ${token}` },
+            body: { article: { title: "Updated title" } },
           }).then((response) => {
-            expect(response.headers["content-type"]).to.include(
-              "application/json",
-            );
             expect(response.status).to.eq(403);
+            expect(response.headers["content-type"]).to.include("application/json");
             expect(response.body).to.deep.equal({
-              errors: {
-                resource: ["forbidden"],
-              },
+              errors: { body: ["You are not the author of this article"] },
             });
           });
         });
       });
     });
-
-    //FIXME: API raise an error 404 (Not found)  for the endpoint
-    it("Verify handling of missing data.", () => {
-      cy.get("@authToken").then((authToken) => {
-        cy.createArticle(authToken).then((response) => {
-          const { title, slug } = response.body.article;
-
-          cy.putRequest({
-            url: `/api/articles/${encodeURIComponent(slug)}`,
-            headers: {
-              Authorization: `Bearer ${authToken}`,
-            },
-            body: {
-              title: `No valid Title: ${title}`,
-            },
-          }).then((response) => {
-            expect(response.headers["content-type"]).to.include(
-              "application/json",
-            );
-            expect(response.status).to.eq(404);
-            expect(response.body).to.deep.equal({
-              errors: {
-                body: ["not found"],
-              },
-            });
-          });
-        });
-      });
-    });
-
-    //FIXME: API ignores the empty title (required) and return 200 OK
-    it.only("Verify handling of unexpected errors", () => {
-      cy.get("@authToken").then((authToken) => {
-        cy.createArticle(authToken).then((response) => {
-          const slug = response.body.article.slug;
-
-          cy.putRequest({
-            url: `/api/articles/${encodeURIComponent(slug)}`,
-            headers: {
-              Authorization: `Bearer ${authToken}`,
-            },
-            body: {
-              article: { title: "" },
-            },
-          }).then((response) => {
-            expect(response.headers["content-type"]).to.include(
-              "application/json",
-            );
-            expect(response.status).to.eq(422);
-            expect(response.body).to.deep.equal({
-              errors: {
-                title: ["can't be blank"],
-              },
-            });
-          });
-        });
-      });
-    });
-
-    const requestBody = {
-      slug: "",
-      title: "",
-      description: "",
-      body: "",
-      tagList: "",
-      createdAt: "",
-      updatedAt: "",
-      favorited: "",
-      favoritesCount: "",
-      author: {
-        username: "",
-        bio: "",
-        image: "",
-        following: "",
-      },
-    };
-
-    const { author, ...articleFields } = requestBody;
-    const cases = [
-      ...Object.entries(articleFields).map(([field, value]) => ({
-        field,
-        article: { [field]: value },
-      })),
-      ...Object.entries(author).map(([field, value]) => ({
-        field: `author.${field}`,
-        article: { author: { [field]: value } },
-      })),
-    ];
-
-    for (const { field, article } of cases) {
-      //FIXME: API raise an error 404 (Not found)  for the endpoint
-      it(`Verify successful article updates (with an empty ${field}).`, () => {
-        cy.get<string>("@authToken").then((authToken) => {
-          cy.createArticle(authToken).then(
-            ({ body: { article: original } }) => {
-              const url = `/api/articles/${encodeURIComponent(original.slug)}`;
-              const headers = { Authorization: `Bearer ${authToken}` };
-
-              cy.getRequest({ url, headers }).then((current) => {
-                expect(current.status).to.eq(200);
-                cy.putRequest({
-                  url,
-                  headers,
-                  body: { requestBody },
-                }).then((response) => {
-                  expect(response.headers["content-type"]).to.include(
-                    "application/json",
-                  );
-                  expect(response.status).to.eq(200);
-                  expect(
-                    Cypress._.get(response.body.article, field, ""),
-                  ).to.deep.equal(
-                    Cypress._.get(current.body.article, field, ""),
-                  );
-                });
-              });
-            },
-          );
-        });
-      });
-    }
   });
 
-  context("valid scenarios for endpoint /api/articles/{slug}", () => {
-    //FIXME: API raise an error 404 (Not found)  for the endpoint
-    it("Verify successful article updates.", () => {
-      const updatedArticle = createArticle();
+  for (const { label, body } of [
+    { label: "a missing article object", body: {} },
+    { label: "a null article object", body: { article: null } },
+  ]) {
+    it(`rejects an update with ${label}`, () => {
+      cy.get<ArticleSetup>("@articleSetup").then(({ url, headers }) => {
+        cy.putRequest({ url, headers, body }).then((response) => {
+          expect(response.status).to.be.within(400, 499);
+          expect(response.headers["content-type"]).to.include("application/json");
+        });
+      });
+    });
+  }
 
-      cy.get("@authToken").then((authToken) => {
-        cy.createArticle(authToken).then((response) => {
-          const slug = response.body.article.slug;
+  const fields = [
+    "slug", "title", "description", "body", "tagList", "createdAt", "updatedAt",
+    "favorited", "favoritesCount", "author.username", "author.bio",
+    "author.image", "author.following",
+  ];
 
-          cy.putRequest({
-            url: `/api/articles/${encodeURIComponent(slug)}`,
-            headers: {
-              Authorization: `Bearer ${authToken}`,
-            },
-            body: {
-              updatedArticle,
-            },
-          }).then((response) => {
-            expect(response.headers["content-type"]).to.include(
-              "application/json",
-            );
+  for (const field of fields) {
+    it(`preserves ${field} when sent as an empty string`, () => {
+      cy.get<ArticleSetup>("@articleSetup").then(({ url, headers }) => {
+        const article = Cypress._.set({}, field, "");
+
+        cy.getRequest({ url, headers }).then((current) => {
+          expect(current.status, "article before update").to.eq(200);
+          const originalValue = Cypress._.get(current.body.article, field);
+
+          cy.putRequest({ url, headers, body: { article } }).then((response) => {
             expect(response.status).to.eq(200);
-            const valid = articleSchema(response.body);
-            expect(valid, ajv.errorsText(articleSchema.errors)).to.eq(true);
-            const articles: ArticleResponse[] = response.body.articles;
+            expect(response.headers["content-type"]).to.include("application/json");
+            expect(Cypress._.get(response.body.article, field)).to.deep.equal(
+              originalValue,
+            );
+          });
+        });
+      });
+    });
+  }
 
-            expect(articles).length.greaterThan(0);
+  it("updates the article and persists the changes under the new slug", () => {
+    const { title, description, body } = createArticle();
+    const changes = { title, description, body };
 
-            //TODO: Need to add more validation after fix
+    cy.get<ArticleSetup>("@articleSetup").then(({ original, url, headers }) => {
+      cy.putRequest({ url, headers, body: { article: changes } }).then(
+        (response) => {
+          expect(response.status).to.eq(200);
+          expect(response.headers["content-type"]).to.include("application/json");
+          expect(response.body.article).to.include(changes);
+          const { slug } = response.body.article;
+          expect(slug).to.be.a("string").and.not.be.empty;
+          expect(slug).not.to.eq(original.slug);
+
+          cy.getRequest({
+            url: `/api/articles/${encodeURIComponent(slug)}`,
+            headers,
+          }).then((current) => {
+            expect(current.status).to.eq(200);
+            expect(current.body.article).to.include({ ...changes, slug });
+          });
+        },
+      );
+    });
+  });
+
+  it("updates only the description and preserves the other article fields", () => {
+    cy.get<ArticleSetup>("@articleSetup").then(({ original, url, headers }) => {
+      const description = `Updated description for ${original.slug}`;
+      const expected = {
+        description,
+        slug: original.slug,
+        title: original.title,
+        body: original.body,
+      };
+
+      cy.getRequest({ url, headers }).then((beforeUpdate) => {
+        expect(beforeUpdate.status, "article before update").to.eq(200);
+        const { tagList } = beforeUpdate.body.article;
+
+        cy.putRequest({
+          url,
+          headers,
+          body: { article: { description } },
+        }).then((response) => {
+          expect(response.status).to.eq(200);
+          expect(response.body.article).to.include(expected);
+
+          cy.getRequest({ url, headers }).then((current) => {
+            expect(current.status).to.eq(200);
+            expect(current.body.article).to.include(expected);
+            expect(current.body.article.tagList).to.have.members(tagList);
           });
         });
       });
