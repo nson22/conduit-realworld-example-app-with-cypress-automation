@@ -78,7 +78,7 @@ describe("Users API tests", () => {
   });
 
   context("valid scenarios for endpoint /api/users", () => {
-    it("registers a new user", () => {
+    it("verify a new user registration", () => {
       cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
         cy.createUser(EMAIL, PASSWORD).then((response) => {
           expect(response.headers["content-type"]).to.include(

@@ -827,15 +827,95 @@ No content
      }
      ```
 
-4. Verify that registration rejects a request without `username`. Send `user.email` and `user.password` and omit `user.username`.
-5. Verify that registration rejects a request without `email`. Send `user.username` and `user.password` and omit `user.email`.
-6. Verify that registration rejects a request without `password`. Send `user.username` and `user.email` and omit `user.password`.
+4. Verify that registration rejects a request without `username`
 
-Each missing-field test expects `422 Unprocessable Entity`, an `application/json` response, and a nonempty `errors.body` array. The assertions check the array without comparing its message text.
+- Status code: `422 Unexpected error`
+- Response format: `application/json`
+- Request body:
+- Success response:
+
+  ```json
+  {
+    "body": ["A username is required"]
+  }
+  ```
+
+5. Verify that registration rejects a request without `email`
+
+- Status code: `422 Unexpected error`
+- Response format: `application/json`
+- Request body:
+- Success response:
+
+  ```json
+  {
+    "body": ["A email is required"]
+  }
+  ```
+
+6. Verify that registration rejects a request without `password`
+
+- Status code: `422 Unexpected error`
+- Response format: `application/json`
+- Request body:
+- Success response:
+
+  ```json
+  {
+    "body": ["A password is required"]
+  }
+  ```
+
+7. Verify a new user registration
+
+- Status code: `404 Not Found`
+- Response format: `application/json`
+- Request body:
+
+  ```json
+  {
+    "user": {
+      "username": "string",
+      "email": "string",
+      "password": "string"
+    }
+  }
+  ```
+
+- Error response:
+  ```json
+  {
+    "user": {
+      "email": "string",
+      "username": "string",
+      "bio": "string",
+      "image": "string",
+      "token": "string"
+    }
+  }
+  ```
+
+---
 
 - **POST /api/users/login**: Authenticates a user.
 
 1. Verify that login rejects an unrecognized email address.
+   - Status code: `404 Not Found`
+   - Response format: `application/json`
+   - Request body:
+     ```json
+     {
+       "user": {
+         "email": "unknown@example.com",
+         "password": "example-password"
+       }
+     }
+     ```
+   - Error response:
+     ```json
+     { "errors": { "body": ["Email not found sign in first"] } }
+
+2. Verify that login rejects an unrecognized password.
    - Status code: `404 Not Found`
    - Response format: `application/json`
    - Request body:
@@ -881,6 +961,8 @@ Each missing-field test expects `422 Unprocessable Entity`, an `application/json
    - Response format: `application/json`
    - Request body and success response: Use the examples in case 2 for each account in the credentials fixture.
 
+---
+
 - **GET /api/user**: Returns the authenticated user. The login spec checks this response after successful login with both the configured account and the fixture accounts.
 
 1. Verify retrieval of the current user after login.
@@ -890,15 +972,15 @@ Each missing-field test expects `422 Unprocessable Entity`, an `application/json
      - `Authorization: Token <jwt>`
    - Request body: None.
    - Success response:
-     ```json
-     {
-       "user": {
-         "username": "string",
-         "email": "user@example.com",
-         "token": "string",
-         "image": null,
-         "bio": null
-       }
-     }
-     ```
-</details>
+     `json
+{
+  "user": {
+    "username": "string",
+    "email": "user@example.com",
+    "token": "string",
+    "image": null,
+    "bio": null
+  }
+}
+`
+     </details>
