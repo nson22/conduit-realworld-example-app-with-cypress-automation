@@ -75,18 +75,66 @@ describe("Users API tests", () => {
         });
       });
     });
+    Cypress._.each([{}, { user: null }], (body) => {
+      const scenario = "user" in body ? "a null user object" : "no user object";
+
+      it(`rejects registration with ${scenario}`, () => {
+        cy.postRequest({ url: "/api/users", body }).then((response) => {
+          expect(response.status).to.be.within(400, 499);
+          expect(response.headers["content-type"]).to.include("application/json");
+        });
+      });
+    });
+
+    Cypress._.each(["username", "email", "password"], (field) => {
+      Cypress._.each({ empty: "", null: null, "whitespace-only": "   " }, (value, label) => {
+        it(`rejects registration with a ${label} ${field}`, () => {
+          cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
+            const { user } = createUser(EMAIL.replace("@", `-${Date.now()}@`), PASSWORD);
+
+            cy.postRequest({
+              url: "/api/users",
+              body: { user: { ...user, [field]: value } },
+            }).then((response) => {
+              expect(response.status).to.eq(422);
+              expect(response.headers["content-type"]).to.include("application/json");
+              expect(response.body).to.have.nested.property("errors.body")
+                .that.is.an("array").and.is.not.empty;
+            });
+          });
+        });
+      });
+    });
+
+    it("rejects registration with a malformed email address", () => {
+      cy.env(["PASSWORD"]).then(({ PASSWORD }) => {
+        const body = createUser(`malformed-email-${Date.now()}`, PASSWORD);
+
+        cy.postRequest({ url: "/api/users", body }).then((response) => {
+          expect(response.status).to.eq(422);
+          expect(response.headers["content-type"]).to.include("application/json");
+          expect(response.body).to.have.nested.property("errors.body")
+            .that.is.an("array").and.is.not.empty;
+        });
+      });
+    });
   });
 
   context("valid scenarios for endpoint /api/users", () => {
     it("verify a new user registration", () => {
       cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
-        cy.createUser(EMAIL, PASSWORD).then((response) => {
+        const body = createUser(EMAIL.replace("@", `-${Date.now()}@`), PASSWORD);
+        const { email, username } = body.user;
+
+        cy.postRequest({ url: "/api/users", body }).then((response) => {
           expect(response.headers["content-type"]).to.include(
             "application/json",
           );
           expect(response.status).to.eq(201);
           const valid = userSchema(response.body);
           expect(valid, ajv.errorsText(userSchema.errors)).to.eq(true);
+          expect(response.body.user).to.include({ email, username });
+          expect(response.body.user).not.to.have.property("password");
         });
       });
     });
