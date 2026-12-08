@@ -4,8 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "open:e2e:local": "npx cypress open --config-file cypress_dev.config.ts",
     "open:e2e:prod": "npx cypress open --config-file cypress_prod.config.ts",
-    "run:e2e:local": "npx cypress open --config-file cypress_dev.config.ts",
+    "run:e2e:local": "npx cypress run --config-file cypress_dev.config.ts",
     "run:e2e:prod": "npx cypress run --config-file cypress_prod.config.ts"
   },
   "author": "",

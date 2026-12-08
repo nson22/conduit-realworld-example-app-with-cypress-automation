@@ -1,36 +1,36 @@
-## Running the Tests
+## Executando os Testes
 
-### Prerequisites
+### Pré-requisitos
 
-- [Node.js](https://nodejs.org/en/download/) `v18.11.0+` and npm
+- [Node.js](https://nodejs.org/en/download/) `v18.11.0+` e npm
 - [Git](https://git-scm.com/downloads)
-- PostgreSQL (or another SQL database), only to run the tests against the local application
+- PostgreSQL (ou outro banco de dados SQL), apenas para rodar os testes na aplicação local
 
-### Installation
+### Instalação
 
-1. Clone the repository and open the project folder.
+1. Clone o repositório e abra a pasta do projeto.
 
    ```bash
    git clone https://github.com/nson22/conduit-realworld-example-app-with-cypress-automation.git
    cd conduit-realworld-example-app-with-cypress-automation
    ```
 
-2. Install the application dependencies (backend and frontend) at the repository root.
+2. Instale as dependências da aplicação (backend e frontend) na raiz do repositório.
 
    ```bash
    npm install
    ```
 
-3. Install the test project dependencies in the `test` folder.
+3. Instale as dependências do projeto de testes na pasta `test`.
 
    ```bash
    cd test
    npm install
    ```
 
-### Configuration
+### Configuração
 
-The test users are read from the `.env` file at the repository root, the same file the backend uses. Add these variables to it:
+Os usuários de teste são lidos do arquivo `.env` na raiz do repositório, o mesmo arquivo usado pelo backend. Adicione estas variáveis a ele:
 
 ```bash
 ## Cypress test users (test/cypress_*.config.ts)
@@ -40,11 +40,11 @@ DEV_TEST_PASSWORD=password123
 
 ```
 
-- `DEV_TEST_*`: the user for the local application. If these variables are missing, the local configuration uses the values shown above.
+- `DEV_TEST_*`: o usuário da aplicação local. Se essas variáveis não existirem, a configuração local usa os valores mostrados acima.
 
-### Running against the local application
+### Executando na aplicação local
 
-1. In the repository root, set up the database and start the application, as described in the [main README](../README.md#getting-started).
+1. Na raiz do repositório, prepare o banco de dados e inicie a aplicação, como descrito no [README principal](../README.md#getting-started).
 
    ```bash
    npm run sqlz -- db:create
@@ -52,106 +52,162 @@ DEV_TEST_PASSWORD=password123
    npm run dev
    ```
 
-   The frontend runs at `http://localhost:3000` and the API at `http://localhost:3001/api`. The frontend forwards `/api` requests to the API, so the tests use `http://localhost:3000` for both.
+   O frontend roda em `http://localhost:3000` e a API em `http://localhost:3001/api`. O frontend repassa as requisições `/api` para a API, por isso os testes usam `http://localhost:3000` para os dois.
 
-2. In the `test` folder, run one of the commands below.
+2. Na pasta `test`, execute um dos comandos abaixo.
 
-   | Command | What it does |
+   | Comando | O que faz |
    | --- | --- |
-   | `npm run run:e2e:local` | Opens the Cypress runner with the local configuration (`cypress_dev.config.ts`). |
-   | `npx cypress run --config-file cypress_dev.config.ts` | Runs all tests in headless mode with the local configuration. |
+   | `npm run open:e2e:local` | Abre o Cypress runner com a configuração local (`cypress_dev.config.ts`). |
+   | `npm run run:e2e:local` | Executa todos os testes em modo headless com a configuração local e gera o report. |
 
-### Running a single spec or folder
+### Executando um spec ou uma pasta
 
-Add `--spec` to any `cypress run` command:
+Adicione `--spec` a qualquer comando `cypress run`:
 
 ```bash
 npx cypress run --config-file cypress_dev.config.ts --spec "cypress/api/users/**"
 npx cypress run --config-file cypress_dev.config.ts --spec "cypress/e2e/pages/login/login.cy.ts"
 ```
 
-## Plugins and Improvements
+## Gerando o Report
 
-This section describes the plugins added to the test project and the improvements made beyond the base course project.
+O projeto usa o [cypress-mochawesome-reporter](https://github.com/LironEr/cypress-mochawesome-reporter) para gerar um report em HTML. As duas configurações (`cypress_dev.config.ts` e `cypress_prod.config.ts`) estão com ele habilitado.
+
+1. Inicie a aplicação local, como descrito em [Executando na aplicação local](#executando-na-aplicação-local).
+2. Na pasta `test`, execute os testes em modo headless:
+
+   ```bash
+   npm run run:e2e:local
+   ```
+
+3. Abra o report no navegador:
+
+   ```text
+   test/cypress/reports/html/index.html
+   ```
+
+## Padrão de Projeto
+
+O projeto usa **Custom Commands** em vez de Page Objects. Os passos reutilizáveis são registrados como comandos `cy.*` em `cypress/support/`, e qualquer spec pode usá-los sem importar classes.
+
+- **Testes de API**
+  - Os comandos de requisição (`cy.getRequest`, `cy.postRequest`, `cy.putRequest`, `cy.patchRequest` e `cy.deleteRequest`) enviam as requisições.
+  - Os comandos de preparação (`cy.login`, `cy.createUser` e `cy.createArticle`) criam pela API os dados de que cada teste precisa, para que os testes não dependam uns dos outros.
+- **Testes Web**
+  - `cy.getByDataCy` seleciona elementos pelo atributo `data-cy`.
+  - `cy.loginWithSession` faz login pela API e guarda a sessão com `cy.session`.
+- **Dados de teste**: as fábricas em `support/common/` geram dados novos com Faker a cada execução, e os schemas ajv em `support/common/schemas/` validam as respostas da API.
+- **Organização**: os specs de API são agrupados por recurso e nomeados pelo método HTTP e endpoint (`post-articles.cy.ts` testa `POST /api/articles`). Os specs Web são agrupados por página.
+
+## Estrutura de Pastas
+
+```text
+test/
+├── cypress/
+│   ├── api/                      # Testes de API
+│   │   ├── articles/             # Endpoints /api/articles (GET, POST, PUT, feed)
+│   │   └── users/                # Endpoints /api/users e /api/users/login
+│   ├── e2e/
+│   │   └── pages/                # Testes Web, agrupados por página
+│   │       ├── login/
+│   │       └── signUp/
+│   ├── support/
+│   │   ├── api-commands/         # Custom commands de API e seus tipos
+│   │   ├── ui-commands/          # Custom commands de UI e seus tipos
+│   │   ├── common/               # Fábricas de dados de teste (Faker)
+│   │   │   └── schemas/          # Schemas das respostas (ajv)
+│   │   └── e2e.ts                # Carrega os comandos e plugins antes de cada spec
+│   └── reports/                  # Reports HTML (gerados, não versionados)
+├── cypress_dev.config.ts         # Configuração local (http://localhost:3000)
+├── cypress_prod.config.ts        # Configuração de produção (fly.dev)
+├── package.json                  # Dependências dos testes e scripts npm
+└── tsconfig.json                 # Configuração do TypeScript
+```
+
+## Plugins e Melhorias
+
+Esta seção descreve os plugins adicionados ao projeto de testes e as melhorias feitas além do projeto base do curso.
 
 ### Plugins
 
-| Plugin | What it does in this project |
+| Plugin | O que faz neste projeto |
 | --- | --- |
-| [cypress-plugin-api](https://github.com/filiphric/cypress-plugin-api) | Shows each API request and response (method, URL, headers, body and status) inside the Cypress runner. `requestMode: true` applies this view to every `cy.request`, and `hideCredentials: true` hides tokens and passwords in the view. |
-| [cypress-mochawesome-reporter](https://github.com/LironEr/cypress-mochawesome-reporter) | Generates an HTML report of the test run, with charts and embedded screenshots of failed tests, in `cypress/reports/`. It is enabled in `cypress_prod.config.ts`. |
-| [@faker-js/faker](https://fakerjs.dev/) | Generates random test data, such as article titles, descriptions, bodies, tags and usernames, so each run uses new data and tests do not depend on each other. |
-| [ajv](https://ajv.js.org/) | Validates API response bodies against JSON schemas, which checks the whole response contract (fields and types) and not only the status code. |
-| [dotenv](https://github.com/motdotla/dotenv) | Loads the test user credentials from the `.env` file at the repository root, so no password is written in the code. |
-| [TypeScript](https://www.typescriptlang.org/) | Specs, commands and data factories are written in TypeScript, with typed requests and responses (`ArticleRequest`, `ArticleResponse`, `UsersRequest` and `UsersResponse`). |
+| [cypress-plugin-api](https://github.com/filiphric/cypress-plugin-api) | Mostra cada requisição e resposta da API (método, URL, headers, body e status) dentro do Cypress runner. `requestMode: true` aplica essa visualização a todo `cy.request`, e `hideCredentials: true` esconde tokens e senhas na visualização. |
+| [cypress-mochawesome-reporter](https://github.com/LironEr/cypress-mochawesome-reporter) | Gera um report HTML da execução dos testes, com gráficos e screenshots das falhas, em `cypress/reports/`. Está habilitado em `cypress_dev.config.ts` e `cypress_prod.config.ts`. |
+| [@faker-js/faker](https://fakerjs.dev/) | Gera dados de teste aleatórios, como títulos, descrições, corpos e tags de artigos e nomes de usuário, para que cada execução use dados novos e os testes não dependam uns dos outros. |
+| [ajv](https://ajv.js.org/) | Valida o corpo das respostas da API contra schemas JSON, o que verifica todo o contrato da resposta (campos e tipos), e não apenas o status code. |
+| [dotenv](https://github.com/motdotla/dotenv) | Carrega as credenciais do usuário de teste do arquivo `.env` na raiz do repositório, para que nenhuma senha fique escrita no código. |
+| [TypeScript](https://www.typescriptlang.org/) | Specs, comandos e fábricas de dados são escritos em TypeScript, com requisições e respostas tipadas (`ArticleRequest`, `ArticleResponse`, `UsersRequest` e `UsersResponse`). |
 
-### Improvements
+### Melhorias
 
-- **Custom commands for the API** (`cypress/support/api-commands/`): `getRequest`, `postRequest`, `putRequest`, `patchRequest` and `deleteRequest` wrap `cy.request` with the default settings. `login`, `createUser` and `createArticle` prepare test data through the API, without going through the UI.
-- **Custom commands for the UI** (`cypress/support/ui-commands/`): `getByDataCy` selects elements by the `data-cy` attribute, and `loginWithSession` logs in through the API and caches the session with `cy.session`.
-- **`data-cy` attributes in the frontend**: the forms, buttons, navbar links and feed tabs of the application received `data-cy` attributes. The Web tests use them as stable selectors that do not break when texts or CSS classes change.
-- **Data factories and schemas** (`cypress/support/common/`): `createArticle` and `createUser` build request bodies with Faker, and `schemas/` holds the ajv schemas for articles and users.
-- **Data-driven tests**: several API specs loop over lists of cases, such as each required field, each empty value and each filter parameter, to cover many variations without duplicating code.
-- **Test cases in Gherkin**: every API and Web test case in this README is written as a Gherkin scenario (Given / When / Then).
-- **Local and production configurations**: `cypress_dev.config.ts` runs against the local application (`http://localhost:3000`), and `cypress_prod.config.ts` runs against the deployed application (`https://conduit-realworld-example-app.fly.dev`).
+- **Custom commands de API** (`cypress/support/api-commands/`): `getRequest`, `postRequest`, `putRequest`, `patchRequest` e `deleteRequest` encapsulam o `cy.request` com as configurações padrão. `login`, `createUser` e `createArticle` preparam os dados de teste pela API, sem passar pela interface.
+- **Custom commands de UI** (`cypress/support/ui-commands/`): `getByDataCy` seleciona elementos pelo atributo `data-cy`, e `loginWithSession` faz login pela API e guarda a sessão com `cy.session`.
+- **Atributos `data-cy` no frontend**: os formulários, botões, links da navbar e abas do feed da aplicação receberam atributos `data-cy`. Os testes Web usam esses atributos como seletores estáveis, que não quebram quando textos ou classes CSS mudam.
+- **Fábricas de dados e schemas** (`cypress/support/common/`): `createArticle` e `createUser` montam os corpos das requisições com Faker, e `schemas/` guarda os schemas ajv de artigos e usuários.
+- **Testes orientados a dados**: vários specs de API percorrem listas de casos, como cada campo obrigatório, cada valor vazio e cada parâmetro de filtro, para cobrir muitas variações sem duplicar código.
+- **Casos de teste em Gherkin**: todos os casos de teste de API e Web deste README estão escritos como cenários Gherkin (Dado / Quando / Então).
+- **Configurações local e de produção**: `cypress_dev.config.ts` roda na aplicação local (`http://localhost:3000`), e `cypress_prod.config.ts` roda na aplicação publicada (`https://conduit-realworld-example-app.fly.dev`).
 
-### API Documentation with Swagger
+### Documentação da API com Swagger
 
-Swagger UI lets you browse and test API endpoints in your browser.
+O Swagger UI permite navegar pelos endpoints da API e testá-los no navegador.
 
-1. Start the backend according to the project configuration.
-2. Open `http://localhost:3001/api-docs`. The backend uses port 3001 by default (`PORT` in the `.env` file).
+1. Inicie o backend de acordo com a configuração do projeto.
+2. Abra `http://localhost:3001/api-docs`. O backend usa a porta 3001 por padrão (`PORT` no arquivo `.env`).
 
-## Planning, desing and test analise for the API
+## Planejamento, design e análise dos testes da API
 
-### Articles Endpoints
+### Endpoints de Artigos
 
-#### Test Case
+#### Casos de Teste
 
-- **`GET /api/articles/feed`**: Returns a list of articles.
+- **`GET /api/articles/feed`**: Retorna uma lista de artigos.
 
-1. Verify that unauthenticated requests are rejected.
+1. Verificar se requisições não autenticadas são rejeitadas.
 
    ```gherkin
-   Feature: Articles feed API
-     As an API consumer
-     I want the feed endpoint to require authentication
-     So that only authenticated users can access their personal feed
+   # language: pt
+   Funcionalidade: API do feed de artigos
+     Como consumidor da API
+     Eu quero que o endpoint do feed exija autenticação
+     Para que apenas usuários autenticados acessem seu feed pessoal
 
-     Scenario: Reject an unauthenticated request to the articles feed
-       Given I do not have a valid authentication token
-       When I send a GET request to "/api/articles/feed"
-       Then the response status code should be 401
-       And the response content type should be "application/json"
-       And the response body should be:
+     Cenário: Rejeitar uma requisição não autenticada ao feed de artigos
+       Dado que eu não tenho um token de autenticação válido
+       Quando eu envio uma requisição GET para "/api/articles/feed"
+       Então o status code da resposta deve ser 401
+       E o content type da resposta deve ser "application/json"
+       E o corpo da resposta deve ser:
          """
          { "errors": { "token": ["is missing"] } }
          """
    ```
 
-2. Verify handling of unexpected errors.
+2. Verificar o tratamento de erros inesperados.
 
    ```gherkin
-   Scenario: Handle an unexpected error on the articles feed
-     Given I am an authenticated user
-     When I send a GET request to "/api/articles/feed" that causes an unexpected error
-     Then the response status code should be 422
-     And the response content type should be "application/json"
-     And the response body should be:
+   Cenário: Tratar um erro inesperado no feed de artigos
+     Dado que eu sou um usuário autenticado
+     Quando eu envio uma requisição GET para "/api/articles/feed" que causa um erro inesperado
+     Então o status code da resposta deve ser 422
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve ser:
        """
        { "errors": { "title": ["can't be blank"] } }
        """
    ```
 
-3. Verify article listing for authenticated requests.
+3. Verificar a listagem de artigos para requisições autenticadas.
 
    ```gherkin
-   Scenario: List the feed articles for an authenticated request
-     Given I am an authenticated user
-     When I send a GET request to "/api/articles/feed"
-     Then the response status code should be 200
-     And the response content type should be "application/json"
-     And the response body should match the schema:
+   Cenário: Listar os artigos do feed para uma requisição autenticada
+     Dado que eu sou um usuário autenticado
+     Quando eu envio uma requisição GET para "/api/articles/feed"
+     Então o status code da resposta deve ser 200
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve seguir o schema:
        """
        {
          "articles": [
@@ -178,102 +234,103 @@ Swagger UI lets you browse and test API endpoints in your browser.
        """
    ```
 
-4. Verify the results limit per page.
+4. Verificar o limite de resultados por página.
 
    ```gherkin
-   Scenario: Limit the number of feed articles per page
-     Given I am an authenticated user
-     When I send a GET request to "/api/articles/feed" with the query parameter "limit"
-     Then the response status code should be 200
-     And the response content type should be "application/json"
-     And the response body should match the article list schema
-     And the "articles" list should contain at most "limit" articles
+   Cenário: Limitar a quantidade de artigos do feed por página
+     Dado que eu sou um usuário autenticado
+     Quando eu envio uma requisição GET para "/api/articles/feed" com o parâmetro de query "limit"
+     Então o status code da resposta deve ser 200
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve seguir o schema de lista de artigos
+     E a lista "articles" deve conter no máximo "limit" artigos
    ```
 
-5. Verify result pagination.
+5. Verificar a paginação dos resultados.
 
    ```gherkin
-   Scenario: Paginate the feed articles
-     Given I am an authenticated user
-     When I send a GET request to "/api/articles/feed" with the query parameter "offset"
-     Then the response status code should be 200
-     And the response content type should be "application/json"
-     And the response body should match the article list schema
+   Cenário: Paginar os artigos do feed
+     Dado que eu sou um usuário autenticado
+     Quando eu envio uma requisição GET para "/api/articles/feed" com o parâmetro de query "offset"
+     Então o status code da resposta deve ser 200
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve seguir o schema de lista de artigos
    ```
 
-6. Verify result pagination (with limit and offset).
+6. Verificar a paginação dos resultados (com limit e offset).
 
    ```gherkin
-   Scenario: Paginate the feed articles with limit and offset
-     Given I am an authenticated user
-     When I send a GET request to "/api/articles/feed" with the query parameters:
+   Cenário: Paginar os artigos do feed com limit e offset
+     Dado que eu sou um usuário autenticado
+     Quando eu envio uma requisição GET para "/api/articles/feed" com os parâmetros de query:
        | limit  | 5 |
        | offset | 0 |
-     Then the response status code should be 200
-     And the response content type should be "application/json"
-     And the response body should match the article list schema
+     Então o status code da resposta deve ser 200
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve seguir o schema de lista de artigos
    ```
 
 ---
 
-- **GET /api/articles**: Returns recent articles from the global feed.
+- **GET /api/articles**: Retorna os artigos mais recentes do feed global.
 
-### Test Cases
+### Casos de Teste
 
-1. Verify that unauthenticated requests are rejected.
+1. Verificar se requisições não autenticadas são rejeitadas.
 
    ```gherkin
-   Feature: Global articles API
-     As an API consumer
-     I want to list the most recent articles
-     So that I can browse, filter and paginate the global feed
+   # language: pt
+   Funcionalidade: API de artigos globais
+     Como consumidor da API
+     Eu quero listar os artigos mais recentes
+     Para que eu possa navegar, filtrar e paginar o feed global
 
-     Scenario: Reject an unauthenticated request to the global articles list
-       Given I do not have a valid authentication token
-       When I send a GET request to "/api/articles" with any of the optional query parameters:
-         | limit     | The maximum number of articles to return. Defaults to 20.  |
-         | offset    | The number of articles to skip before returning results.   |
-         | tag       | Filters articles by a specific tag.                        |
-         | author    | Filters articles by a specific author.                     |
-         | favorited | Filters articles by the user who favorited them.           |
-       Then the response status code should be 401
-       And the response content type should be "application/json"
-       And the response body should be:
+     Cenário: Rejeitar uma requisição não autenticada à lista global de artigos
+       Dado que eu não tenho um token de autenticação válido
+       Quando eu envio uma requisição GET para "/api/articles" com qualquer um dos parâmetros de query opcionais:
+         | limit     | Quantidade máxima de artigos retornados. O padrão é 20. |
+         | offset    | Quantidade de artigos a pular antes dos resultados.     |
+         | tag       | Filtra os artigos por uma tag específica.               |
+         | author    | Filtra os artigos por um autor específico.              |
+         | favorited | Filtra os artigos pelo usuário que os favoritou.        |
+       Então o status code da resposta deve ser 401
+       E o content type da resposta deve ser "application/json"
+       E o corpo da resposta deve ser:
          """
          { "errors": { "token": ["is missing"] } }
          """
    ```
 
-2. Verify handling of unexpected errors.
+2. Verificar o tratamento de erros inesperados.
 
    ```gherkin
-   Scenario Outline: Handle an unexpected error when filtering by <param>
-     Given I am an authenticated user
-     When I send a GET request to "/api/articles" filtered by "<param>" that causes an unexpected error
-     Then the response status code should be 422
-     And the response content type should be "application/json"
-     And the response body should be:
+   Esquema do Cenário: Tratar um erro inesperado ao filtrar por <param>
+     Dado que eu sou um usuário autenticado
+     Quando eu envio uma requisição GET para "/api/articles" filtrada por "<param>" que causa um erro inesperado
+     Então o status code da resposta deve ser 422
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve ser:
        """
        { "errors": { "title": ["can't be blank"] } }
        """
 
-     Examples:
+     Exemplos:
        | param     |
        | tag       |
        | author    |
        | favorited |
    ```
 
-3. Verify article listing for authenticated requests.
+3. Verificar a listagem de artigos para requisições autenticadas.
 
    ```gherkin
-   Scenario: List the global articles for an authenticated request
-     Given I am an authenticated user
-     And I have created an article
-     When I send a GET request to "/api/articles" without query parameters
-     Then the response status code should be 200
-     And the response content type should be "application/json"
-     And the response body should match the schema:
+   Cenário: Listar os artigos globais para uma requisição autenticada
+     Dado que eu sou um usuário autenticado
+     E eu criei um artigo
+     Quando eu envio uma requisição GET para "/api/articles" sem parâmetros de query
+     Então o status code da resposta deve ser 200
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve seguir o schema:
        """
        {
          "articles": [
@@ -298,103 +355,104 @@ Swagger UI lets you browse and test API endpoints in your browser.
          "articlesCount": "number"
        }
        """
-     And the "articles" list should contain at least 1 article
+     E a lista "articles" deve conter pelo menos 1 artigo
    ```
 
-4. Verify filtering by tag.
+4. Verificar o filtro por tag.
 
    ```gherkin
-   Scenario: Filter the global articles by tag
-     Given I am an authenticated user
-     And an article exists with a known tag
-     When I send a GET request to "/api/articles" with the query parameter "tag" set to that tag
-     Then the response status code should be 200
-     And the response content type should be "application/json"
-     And the response body should match the article list schema
-     And every returned article should contain that tag in its "tagList"
+   Cenário: Filtrar os artigos globais por tag
+     Dado que eu sou um usuário autenticado
+     E existe um artigo com uma tag conhecida
+     Quando eu envio uma requisição GET para "/api/articles" com o parâmetro de query "tag" igual a essa tag
+     Então o status code da resposta deve ser 200
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve seguir o schema de lista de artigos
+     E todo artigo retornado deve conter essa tag em sua "tagList"
    ```
 
-5. Verify filtering by author.
+5. Verificar o filtro por autor.
 
    ```gherkin
-   Scenario: Filter the global articles by author
-     Given I am an authenticated user
-     And an article exists from a known author
-     When I send a GET request to "/api/articles" with the query parameter "author" set to that author's username
-     Then the response status code should be 200
-     And the response content type should be "application/json"
-     And the response body should match the article list schema
-     And every returned article should have that author
+   Cenário: Filtrar os artigos globais por autor
+     Dado que eu sou um usuário autenticado
+     E existe um artigo de um autor conhecido
+     Quando eu envio uma requisição GET para "/api/articles" com o parâmetro de query "author" igual ao username desse autor
+     Então o status code da resposta deve ser 200
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve seguir o schema de lista de artigos
+     E todo artigo retornado deve ser desse autor
    ```
 
-6. Verify filtering by the user who favorited the articles.
+6. Verificar o filtro pelo usuário que favoritou os artigos.
 
    ```gherkin
-   Scenario: Filter the global articles by the user who favorited them
-     Given I am an authenticated user
-     And I have favorited an article
-     When I send a GET request to "/api/articles" with the query parameter "favorited" set to my username
-     Then the response status code should be 200
-     And the response content type should be "application/json"
-     And the response body should match the article list schema
-     And the returned articles should include the article I favorited
+   Cenário: Filtrar os artigos globais pelo usuário que os favoritou
+     Dado que eu sou um usuário autenticado
+     E eu favoritei um artigo
+     Quando eu envio uma requisição GET para "/api/articles" com o parâmetro de query "favorited" igual ao meu username
+     Então o status code da resposta deve ser 200
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve seguir o schema de lista de artigos
+     E os artigos retornados devem incluir o artigo que eu favoritei
    ```
 
-7. Verify result pagination.
+7. Verificar a paginação dos resultados.
 
    ```gherkin
-   Scenario: Paginate the global articles with offset
-     Given I am an authenticated user
-     And articles exist in the global feed
-     When I send a GET request to "/api/articles" with the query parameter "offset"
-     Then the response status code should be 200
-     And the response content type should be "application/json"
-     And the response body should match the article list schema
+   Cenário: Paginar os artigos globais com offset
+     Dado que eu sou um usuário autenticado
+     E existem artigos no feed global
+     Quando eu envio uma requisição GET para "/api/articles" com o parâmetro de query "offset"
+     Então o status code da resposta deve ser 200
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve seguir o schema de lista de artigos
    ```
 
-8. Verify the results limit per page.
+8. Verificar o limite de resultados por página.
 
    ```gherkin
-   Scenario: Limit the number of global articles per page
-     Given I am an authenticated user
-     And articles exist in the global feed
-     When I send a GET request to "/api/articles" with the query parameter "limit"
-     Then the response status code should be 200
-     And the response content type should be "application/json"
-     And the response body should match the article list schema
-     And the "articles" list should contain at most "limit" articles
+   Cenário: Limitar a quantidade de artigos globais por página
+     Dado que eu sou um usuário autenticado
+     E existem artigos no feed global
+     Quando eu envio uma requisição GET para "/api/articles" com o parâmetro de query "limit"
+     Então o status code da resposta deve ser 200
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve seguir o schema de lista de artigos
+     E a lista "articles" deve conter no máximo "limit" artigos
    ```
 
-9. Verify result pagination (with limit and offset).
+9. Verificar a paginação dos resultados (com limit e offset).
 
    ```gherkin
-   Scenario: Paginate the global articles with limit and offset
-     Given I am an authenticated user
-     And enough articles exist in the global feed
-     When I send a GET request to "/api/articles" with the query parameters:
-       | limit  | a number from 1 to 10 |
-       | offset | a number from 1 to 10 |
-     Then the response status code should be 200
-     And the response content type should be "application/json"
-     And the response body should match the article list schema
-     And the "articles" list should contain exactly "limit" articles
+   Cenário: Paginar os artigos globais com limit e offset
+     Dado que eu sou um usuário autenticado
+     E existem artigos suficientes no feed global
+     Quando eu envio uma requisição GET para "/api/articles" com os parâmetros de query:
+       | limit  | um número de 1 a 10 |
+       | offset | um número de 1 a 10 |
+     Então o status code da resposta deve ser 200
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve seguir o schema de lista de artigos
+     E a lista "articles" deve conter exatamente "limit" artigos
    ```
 
 ---
 
-- **POST /api/articles**: Creates a new article.
+- **POST /api/articles**: Cria um novo artigo.
 
-1. Verify that unauthenticated requests are rejected.
+1. Verificar se requisições não autenticadas são rejeitadas.
 
    ```gherkin
-   Feature: Create article API
-     As an author
-     I want to publish new articles
-     So that other users can read them
+   # language: pt
+   Funcionalidade: API de criação de artigos
+     Como autor
+     Eu quero publicar novos artigos
+     Para que outros usuários possam lê-los
 
-     Scenario: Reject an unauthenticated article creation
-       Given I do not have a valid authentication token
-       When I send a POST request to "/api/articles" with the body:
+     Cenário: Rejeitar a criação de artigo sem autenticação
+       Dado que eu não tenho um token de autenticação válido
+       Quando eu envio uma requisição POST para "/api/articles" com o corpo:
          """
          {
            "article": {
@@ -405,41 +463,41 @@ Swagger UI lets you browse and test API endpoints in your browser.
            }
          }
          """
-       Then the response status code should be 401
-       And the response content type should be "application/json"
-       And the response body should be:
+       Então o status code da resposta deve ser 401
+       E o content type da resposta deve ser "application/json"
+       E o corpo da resposta deve ser:
          """
          { "errors": { "token": ["is missing"] } }
          """
    ```
 
-2. Verify handling of unexpected errors.
+2. Verificar o tratamento de erros inesperados.
 
    ```gherkin
-   Scenario Outline: Reject an article with an empty <field>
-     Given I am an authenticated user
-     When I send a POST request to "/api/articles" with an empty "<field>" and the other fields filled in
-     Then the response status code should be 422
-     And the response content type should be "application/json"
-     And the response body should be:
+   Esquema do Cenário: Rejeitar um artigo com <field> vazio
+     Dado que eu sou um usuário autenticado
+     Quando eu envio uma requisição POST para "/api/articles" com o campo "<field>" vazio e os demais campos preenchidos
+     Então o status code da resposta deve ser 422
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve ser:
        """
        { "errors": { "<field>": ["can't be blank"] } }
        """
 
-     Examples:
+     Exemplos:
        | field       |
        | title       |
        | description |
        | body        |
    ```
 
-3. Verify handling of duplicate data.
+3. Verificar o tratamento de dados duplicados.
 
    ```gherkin
-   Scenario: Reject a duplicate article
-     Given I am an authenticated user
-     And I have already created an article
-     When I send a POST request to "/api/articles" with the same data:
+   Cenário: Rejeitar um artigo duplicado
+     Dado que eu sou um usuário autenticado
+     E eu já criei um artigo
+     Quando eu envio uma requisição POST para "/api/articles" com os mesmos dados:
        """
        {
          "article": {
@@ -450,20 +508,20 @@ Swagger UI lets you browse and test API endpoints in your browser.
          }
        }
        """
-     Then the response status code should be 409
-     And the response content type should be "application/json"
-     And the response body should be:
+     Então o status code da resposta deve ser 409
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve ser:
        """
        { "errors": { "username": ["has already been taken"] } }
        """
    ```
 
-4. Verify successful article creation.
+4. Verificar a criação de artigo com sucesso.
 
    ```gherkin
-   Scenario: Create an article successfully
-     Given I am an authenticated user
-     When I send a POST request to "/api/articles" with the body:
+   Cenário: Criar um artigo com sucesso
+     Dado que eu sou um usuário autenticado
+     Quando eu envio uma requisição POST para "/api/articles" com o corpo:
        """
        {
          "article": {
@@ -474,9 +532,9 @@ Swagger UI lets you browse and test API endpoints in your browser.
          }
        }
        """
-     Then the response status code should be 201
-     And the response content type should be "application/json"
-     And the response body should match the schema:
+     Então o status code da resposta deve ser 201
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve seguir o schema:
        """
        {
          "article": {
@@ -502,51 +560,52 @@ Swagger UI lets you browse and test API endpoints in your browser.
 
 ---
 
-- **GET /api/articles/{slug}**: Retrieves a specific article.
+- **GET /api/articles/{slug}**: Retorna um artigo específico.
 
-1. Verify that unauthenticated requests are rejected.
+1. Verificar se requisições não autenticadas são rejeitadas.
 
    ```gherkin
-   Feature: Get article API
-     As an API consumer
-     I want to retrieve a single article by its slug
-     So that I can read its content
+   # language: pt
+   Funcionalidade: API de consulta de artigo
+     Como consumidor da API
+     Eu quero consultar um único artigo pelo seu slug
+     Para que eu possa ler o seu conteúdo
 
-     Scenario: Reject an unauthenticated request for an article
-       Given I do not have a valid authentication token
-       When I send a GET request to "/api/articles/{slug}"
-       Then the response status code should be 404
-       And the response content type should be "application/json"
-       And the response body should be:
+     Cenário: Rejeitar uma requisição não autenticada de um artigo
+       Dado que eu não tenho um token de autenticação válido
+       Quando eu envio uma requisição GET para "/api/articles/{slug}"
+       Então o status code da resposta deve ser 404
+       E o content type da resposta deve ser "application/json"
+       E o corpo da resposta deve ser:
          """
          { "errors": { "resource": ["Not found"] } }
          """
    ```
 
-2. Verify handling of unexpected errors.
+2. Verificar o tratamento de erros inesperados.
 
    ```gherkin
-   Scenario: Handle an unexpected error when retrieving an article
-     Given I am an authenticated user
-     When I send a GET request to "/api/articles/{slug}" that causes an unexpected error
-     Then the response status code should be 422
-     And the response content type should be "application/json"
-     And the response body should be:
+   Cenário: Tratar um erro inesperado ao consultar um artigo
+     Dado que eu sou um usuário autenticado
+     Quando eu envio uma requisição GET para "/api/articles/{slug}" que causa um erro inesperado
+     Então o status code da resposta deve ser 422
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve ser:
        """
        { "errors": { "title": ["can't be blank"] } }
        """
    ```
 
-3. Verify successful article retrieval.
+3. Verificar a consulta de artigo com sucesso.
 
    ```gherkin
-   Scenario: Retrieve an article successfully
-     Given I am an authenticated user
-     And an article exists with a known slug
-     When I send a GET request to "/api/articles/{slug}" with that slug
-     Then the response status code should be 200
-     And the response content type should be "application/json"
-     And the response body should match the schema:
+   Cenário: Consultar um artigo com sucesso
+     Dado que eu sou um usuário autenticado
+     E existe um artigo com um slug conhecido
+     Quando eu envio uma requisição GET para "/api/articles/{slug}" com esse slug
+     Então o status code da resposta deve ser 200
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve seguir o schema:
        """
        {
          "article": {
@@ -572,20 +631,21 @@ Swagger UI lets you browse and test API endpoints in your browser.
 
 ---
 
-- **PUT /api/articles/{slug}**: Updates a specific article.
+- **PUT /api/articles/{slug}**: Atualiza um artigo específico.
 
-1. Verify that unauthenticated requests are rejected.
+1. Verificar se requisições não autenticadas são rejeitadas.
 
    ```gherkin
-   Feature: Update article API
-     As an author
-     I want to update my articles
-     So that I can keep their content correct
+   # language: pt
+   Funcionalidade: API de atualização de artigos
+     Como autor
+     Eu quero atualizar meus artigos
+     Para que o conteúdo deles continue correto
 
-     Scenario: Reject an unauthenticated article update
-       Given I do not have a valid authentication token
-       And an article exists with a known slug
-       When I send a PUT request to "/api/articles/{slug}" with the body:
+     Cenário: Rejeitar a atualização de artigo sem autenticação
+       Dado que eu não tenho um token de autenticação válido
+       E existe um artigo com um slug conhecido
+       Quando eu envio uma requisição PUT para "/api/articles/{slug}" com o corpo:
          """
          {
            "article": {
@@ -595,20 +655,20 @@ Swagger UI lets you browse and test API endpoints in your browser.
            }
          }
          """
-       Then the response status code should be 401
-       And the response content type should be "application/json"
-       And the response body should be:
+       Então o status code da resposta deve ser 401
+       E o content type da resposta deve ser "application/json"
+       E o corpo da resposta deve ser:
          """
          { "errors": { "token": ["is missing"] } }
          """
    ```
 
-2. Verify handling of an invalid article identifier.
+2. Verificar o tratamento de um identificador de artigo inválido.
 
    ```gherkin
-   Scenario: Reject an update with an invalid article identifier
-     Given I am an authenticated user
-     When I send a PUT request to "/api/articles/{slug}" with an invalid slug and the body:
+   Cenário: Rejeitar uma atualização com um identificador de artigo inválido
+     Dado que eu sou um usuário autenticado
+     Quando eu envio uma requisição PUT para "/api/articles/{slug}" com um slug inválido e o corpo:
        """
        {
          "article": {
@@ -619,20 +679,20 @@ Swagger UI lets you browse and test API endpoints in your browser.
          }
        }
        """
-     Then the response status code should be 403
-     And the response content type should be "application/json"
-     And the response body should be:
+     Então o status code da resposta deve ser 403
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve ser:
        """
        { "errors": { "resource": ["forbidden"] } }
        """
    ```
 
-3. Verify handling of missing data.
+3. Verificar o tratamento de dados inexistentes.
 
    ```gherkin
-   Scenario: Reject an update of an article that does not exist
-     Given I am an authenticated user
-     When I send a PUT request to "/api/articles/{slug}" with a slug that does not exist and the body:
+   Cenário: Rejeitar a atualização de um artigo que não existe
+     Dado que eu sou um usuário autenticado
+     Quando eu envio uma requisição PUT para "/api/articles/{slug}" com um slug que não existe e o corpo:
        """
        {
          "article": {
@@ -643,42 +703,42 @@ Swagger UI lets you browse and test API endpoints in your browser.
          }
        }
        """
-     Then the response status code should be 404
-     And the response content type should be "application/json"
-     And the response body should be:
+     Então o status code da resposta deve ser 404
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve ser:
        """
        { "errors": { "article": ["not found"] } }
        """
    ```
 
-4. Verify handling of unexpected errors.
+4. Verificar o tratamento de erros inesperados.
 
    ```gherkin
-   Scenario: Handle an unexpected error when updating an article
-     Given I am an authenticated user
-     And an article exists with a known slug
-     When I send a PUT request to "/api/articles/{slug}" that causes an unexpected error
-     Then the response status code should be 422
-     And the response content type should be "application/json"
-     And the response body should be:
+   Cenário: Tratar um erro inesperado ao atualizar um artigo
+     Dado que eu sou um usuário autenticado
+     E existe um artigo com um slug conhecido
+     Quando eu envio uma requisição PUT para "/api/articles/{slug}" que causa um erro inesperado
+     Então o status code da resposta deve ser 422
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve ser:
        """
        { "errors": { "title": ["can't be blank"] } }
        """
    ```
 
-5. Verify successful article updates with empty fields.
+5. Verificar a atualização de artigo com campos vazios.
 
    ```gherkin
-   Scenario Outline: Preserve <field> when it is sent as an empty string
-     Given I am an authenticated user
-     And I have created an article for the test
-     When I send a PUT request to "/api/articles/{slug}" with "<field>" set to an empty string
-     Then the response status code should be 200
-     And the response content type should be "application/json"
-     And the response body should match the single article schema
-     And the value of "<field>" should be the same as before the update
+   Esquema do Cenário: Manter <field> quando ele é enviado como string vazia
+     Dado que eu sou um usuário autenticado
+     E eu criei um artigo para o teste
+     Quando eu envio uma requisição PUT para "/api/articles/{slug}" com "<field>" igual a uma string vazia
+     Então o status code da resposta deve ser 200
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve seguir o schema de artigo único
+     E o valor de "<field>" deve ser o mesmo de antes da atualização
 
-     Examples:
+     Exemplos:
        | field            |
        | slug             |
        | title            |
@@ -695,13 +755,13 @@ Swagger UI lets you browse and test API endpoints in your browser.
        | author.following |
    ```
 
-6. Verify successful article updates.
+6. Verificar a atualização de artigo com sucesso.
 
    ```gherkin
-   Scenario: Update an article successfully
-     Given I am an authenticated user
-     And I have created an article
-     When I send a PUT request to "/api/articles/{slug}" with the body:
+   Cenário: Atualizar um artigo com sucesso
+     Dado que eu sou um usuário autenticado
+     E eu criei um artigo
+     Quando eu envio uma requisição PUT para "/api/articles/{slug}" com o corpo:
        """
        {
          "article": {
@@ -711,9 +771,9 @@ Swagger UI lets you browse and test API endpoints in your browser.
          }
        }
        """
-     Then the response status code should be 200
-     And the response content type should be "application/json"
-     And the response body should match the schema:
+     Então o status code da resposta deve ser 200
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve seguir o schema:
        """
        {
          "article": {
@@ -739,101 +799,103 @@ Swagger UI lets you browse and test API endpoints in your browser.
 
 ---
 
-- **DELETE /api/articles/{slug}**: Deletes a specific article.
+- **DELETE /api/articles/{slug}**: Exclui um artigo específico.
 
-These cases are documented and are awaiting Cypress automation.
+Estes casos estão documentados e aguardam automação com Cypress.
 
-1. Verify that unauthenticated requests are rejected.
+1. Verificar se requisições não autenticadas são rejeitadas.
 
    ```gherkin
-   Feature: Delete article API
-     As an author
-     I want to delete my articles
-     So that they are no longer published
+   # language: pt
+   Funcionalidade: API de exclusão de artigos
+     Como autor
+     Eu quero excluir meus artigos
+     Para que eles não fiquem mais publicados
 
-     Scenario: Reject an unauthenticated article deletion
-       Given I do not have a valid authentication token
-       When I send a DELETE request to "/api/articles/{slug}"
-       Then the response status code should be 401
-       And the response content type should be "application/json"
-       And the response body should be:
+     Cenário: Rejeitar a exclusão de artigo sem autenticação
+       Dado que eu não tenho um token de autenticação válido
+       Quando eu envio uma requisição DELETE para "/api/articles/{slug}"
+       Então o status code da resposta deve ser 401
+       E o content type da resposta deve ser "application/json"
+       E o corpo da resposta deve ser:
          """
          { "errors": { "token": ["is missing"] } }
          """
    ```
 
-2. Verify handling of an invalid article identifier.
+2. Verificar o tratamento de um identificador de artigo inválido.
 
    ```gherkin
-   Scenario: Reject a deletion with an invalid article identifier
-     Given I am an authenticated user
-     When I send a DELETE request to "/api/articles/{slug}" with an invalid slug
-     Then the response status code should be 403
-     And the response content type should be "application/json"
-     And the response body should be:
+   Cenário: Rejeitar uma exclusão com um identificador de artigo inválido
+     Dado que eu sou um usuário autenticado
+     Quando eu envio uma requisição DELETE para "/api/articles/{slug}" com um slug inválido
+     Então o status code da resposta deve ser 403
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve ser:
        """
        { "errors": { "resource": ["forbidden"] } }
        """
    ```
 
-3. Verify handling of missing data.
+3. Verificar o tratamento de dados inexistentes.
 
    ```gherkin
-   Scenario: Reject a deletion of an article that does not exist
-     Given I am an authenticated user
-     When I send a DELETE request to "/api/articles/{slug}" with a slug that does not exist
-     Then the response status code should be 404
-     And the response content type should be "application/json"
-     And the response body should be:
+   Cenário: Rejeitar a exclusão de um artigo que não existe
+     Dado que eu sou um usuário autenticado
+     Quando eu envio uma requisição DELETE para "/api/articles/{slug}" com um slug que não existe
+     Então o status code da resposta deve ser 404
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve ser:
        """
        { "errors": { "article": ["not found"] } }
        """
    ```
 
-4. Verify handling of article deletion errors.
+4. Verificar o tratamento de erros na exclusão de artigos.
 
    ```gherkin
-   Scenario: Handle an unexpected error when deleting an article
-     Given I am an authenticated user
-     When I send a DELETE request to "/api/articles/{slug}" that causes an unexpected error
-     Then the response status code should be 422
-     And the response content type should be "application/json"
-     And the response body should be:
+   Cenário: Tratar um erro inesperado ao excluir um artigo
+     Dado que eu sou um usuário autenticado
+     Quando eu envio uma requisição DELETE para "/api/articles/{slug}" que causa um erro inesperado
+     Então o status code da resposta deve ser 422
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve ser:
        """
        { "errors": { "title": ["can't be blank"] } }
        """
    ```
 
-5. Verify successful article deletion.
+5. Verificar a exclusão de artigo com sucesso.
 
    ```gherkin
-   Scenario: Delete an article successfully
-     Given I am an authenticated user
-     And I have created an article
-     When I send a DELETE request to "/api/articles/{slug}" with that article's slug
-     Then the response status code should be 204
-     And the response body should be empty
+   Cenário: Excluir um artigo com sucesso
+     Dado que eu sou um usuário autenticado
+     E eu criei um artigo
+     Quando eu envio uma requisição DELETE para "/api/articles/{slug}" com o slug desse artigo
+     Então o status code da resposta deve ser 204
+     E o corpo da resposta deve estar vazio
    ```
 
 ---
 
-### Users Endpoints
+### Endpoints de Usuários
 
-#### Test Cases
+#### Casos de Teste
 
-- **POST /api/users**: Registers a user.
+- **POST /api/users**: Cadastra um usuário.
 
-1. Verify that registration rejects an already registered user.
+1. Verificar se o cadastro rejeita um usuário já cadastrado.
 
    ```gherkin
-   Feature: User registration API
-     As a new visitor
-     I want to register an account through the API
-     So that I can authenticate and use the application
+   # language: pt
+   Funcionalidade: API de cadastro de usuários
+     Como novo visitante
+     Eu quero cadastrar uma conta pela API
+     Para que eu possa me autenticar e usar a aplicação
 
-     Scenario: Reject the registration of an already registered user
-       Given a user is already registered with the username "existing-user"
-       When I send a POST request to "/api/users" with the body:
+     Cenário: Rejeitar o cadastro de um usuário já cadastrado
+       Dado que já existe um usuário cadastrado com o username "existing-user"
+       Quando eu envio uma requisição POST para "/api/users" com o corpo:
          """
          {
            "user": {
@@ -843,20 +905,20 @@ These cases are documented and are awaiting Cypress automation.
            }
          }
          """
-       Then the response status code should be 409
-       And the response content type should be "application/json"
-       And the response body should be:
+       Então o status code da resposta deve ser 409
+       E o content type da resposta deve ser "application/json"
+       E o corpo da resposta deve ser:
          """
          { "errors": { "username": ["has already been taken"] } }
          """
    ```
 
-2. Verify that registration rejects an already registered user.
+2. Verificar se o cadastro rejeita um usuário já cadastrado.
 
    ```gherkin
-   Scenario: Handle an unexpected error when registering an already registered user
-     Given a user is already registered with the username "existing-user"
-     When I send a POST request to "/api/users" with the body:
+   Cenário: Tratar um erro inesperado ao cadastrar um usuário já cadastrado
+     Dado que já existe um usuário cadastrado com o username "existing-user"
+     Quando eu envio uma requisição POST para "/api/users" com o corpo:
        """
        {
          "user": {
@@ -866,20 +928,20 @@ These cases are documented and are awaiting Cypress automation.
          }
        }
        """
-     Then the response status code should be 422
-     And the response content type should be "application/json"
-     And the response body should be:
+     Então o status code da resposta deve ser 422
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve ser:
        """
        { "errors": { "username": ["has already been taken"] } }
        """
    ```
 
-3. Verify successful registration for a new user.
+3. Verificar o cadastro de um novo usuário com sucesso.
 
    ```gherkin
-   Scenario: Register a new user successfully
-     Given no user is registered with the email "new@example.com"
-     When I send a POST request to "/api/users" with the body:
+   Cenário: Cadastrar um novo usuário com sucesso
+     Dado que não existe usuário cadastrado com o email "new@example.com"
+     Quando eu envio uma requisição POST para "/api/users" com o corpo:
        """
        {
          "user": {
@@ -889,9 +951,9 @@ These cases are documented and are awaiting Cypress automation.
          }
        }
        """
-     Then the response status code should be 201
-     And the response content type should be "application/json"
-     And the response body should be:
+     Então o status code da resposta deve ser 201
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve ser:
        """
        {
          "user": {
@@ -905,50 +967,50 @@ These cases are documented and are awaiting Cypress automation.
        """
    ```
 
-4. Verify that registration rejects a request without `username`
+4. Verificar se o cadastro rejeita uma requisição sem `username`.
 
    ```gherkin
-   Scenario: Reject a registration without username
-     When I send a POST request to "/api/users" without the "username" field
-     Then the response status code should be 422
-     And the response content type should be "application/json"
-     And the response body should be:
+   Cenário: Rejeitar um cadastro sem username
+     Quando eu envio uma requisição POST para "/api/users" sem o campo "username"
+     Então o status code da resposta deve ser 422
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve ser:
        """
        { "body": ["A username is required"] }
        """
    ```
 
-5. Verify that registration rejects a request without `email`
+5. Verificar se o cadastro rejeita uma requisição sem `email`.
 
    ```gherkin
-   Scenario: Reject a registration without email
-     When I send a POST request to "/api/users" without the "email" field
-     Then the response status code should be 422
-     And the response content type should be "application/json"
-     And the response body should be:
+   Cenário: Rejeitar um cadastro sem email
+     Quando eu envio uma requisição POST para "/api/users" sem o campo "email"
+     Então o status code da resposta deve ser 422
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve ser:
        """
        { "body": ["A email is required"] }
        """
    ```
 
-6. Verify that registration rejects a request without `password`
+6. Verificar se o cadastro rejeita uma requisição sem `password`.
 
    ```gherkin
-   Scenario: Reject a registration without password
-     When I send a POST request to "/api/users" without the "password" field
-     Then the response status code should be 422
-     And the response content type should be "application/json"
-     And the response body should be:
+   Cenário: Rejeitar um cadastro sem password
+     Quando eu envio uma requisição POST para "/api/users" sem o campo "password"
+     Então o status code da resposta deve ser 422
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve ser:
        """
        { "body": ["A password is required"] }
        """
    ```
 
-7. Verify a new user registration
+7. Verificar o cadastro de um novo usuário.
 
    ```gherkin
-   Scenario: Verify a new user registration
-     When I send a POST request to "/api/users" with the body:
+   Cenário: Verificar o cadastro de um novo usuário
+     Quando eu envio uma requisição POST para "/api/users" com o corpo:
        """
        {
          "user": {
@@ -958,9 +1020,9 @@ These cases are documented and are awaiting Cypress automation.
          }
        }
        """
-     Then the response status code should be 404
-     And the response content type should be "application/json"
-     And the response body should match the schema:
+     Então o status code da resposta deve ser 404
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve seguir o schema:
        """
        {
          "user": {
@@ -976,19 +1038,20 @@ These cases are documented and are awaiting Cypress automation.
 
 ---
 
-- **POST /api/users/login**: Authenticates a user.
+- **POST /api/users/login**: Autentica um usuário.
 
-1. Verify that login rejects an unrecognized email address.
+1. Verificar se o login rejeita um email não reconhecido.
 
    ```gherkin
-   Feature: User login API
-     As a registered user
-     I want to authenticate through the API
-     So that I receive a token to access protected resources
+   # language: pt
+   Funcionalidade: API de login de usuários
+     Como usuário cadastrado
+     Eu quero me autenticar pela API
+     Para que eu receba um token para acessar os recursos protegidos
 
-     Scenario: Reject a login with an unrecognized email address
-       Given no user is registered with the email "unknown@example.com"
-       When I send a POST request to "/api/users/login" with the body:
+     Cenário: Rejeitar um login com email não reconhecido
+       Dado que não existe usuário cadastrado com o email "unknown@example.com"
+       Quando eu envio uma requisição POST para "/api/users/login" com o corpo:
          """
          {
            "user": {
@@ -997,19 +1060,19 @@ These cases are documented and are awaiting Cypress automation.
            }
          }
          """
-       Then the response status code should be 404
-       And the response content type should be "application/json"
-       And the response body should be:
+       Então o status code da resposta deve ser 404
+       E o content type da resposta deve ser "application/json"
+       E o corpo da resposta deve ser:
          """
          { "errors": { "body": ["Email not found sign in first"] } }
          """
    ```
 
-2. Verify that login rejects an unrecognized password.
+2. Verificar se o login rejeita uma senha não reconhecida.
 
    ```gherkin
-   Scenario: Reject a login with an unrecognized password
-     When I send a POST request to "/api/users/login" with the body:
+   Cenário: Rejeitar um login com senha não reconhecida
+     Quando eu envio uma requisição POST para "/api/users/login" com o corpo:
        """
        {
          "user": {
@@ -1018,20 +1081,20 @@ These cases are documented and are awaiting Cypress automation.
          }
        }
        """
-     Then the response status code should be 404
-     And the response content type should be "application/json"
-     And the response body should be:
+     Então o status code da resposta deve ser 404
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve ser:
        """
        { "errors": { "body": ["Email not found sign in first"] } }
        """
    ```
 
-3. Verify successful login with valid credentials.
+3. Verificar o login com sucesso usando credenciais válidas.
 
    ```gherkin
-   Scenario: Log in successfully with valid credentials
-     Given a user is registered with the email "existing@example.com" and the password "example-password"
-     When I send a POST request to "/api/users/login" with the body:
+   Cenário: Fazer login com sucesso usando credenciais válidas
+     Dado que existe um usuário cadastrado com o email "existing@example.com" e a senha "example-password"
+     Quando eu envio uma requisição POST para "/api/users/login" com o corpo:
        """
        {
          "user": {
@@ -1040,9 +1103,9 @@ These cases are documented and are awaiting Cypress automation.
          }
        }
        """
-     Then the response status code should be 200
-     And the response content type should be "application/json"
-     And the response body should be:
+     Então o status code da resposta deve ser 200
+     E o content type da resposta deve ser "application/json"
+     E o corpo da resposta deve ser:
        """
        {
          "user": {
@@ -1056,36 +1119,37 @@ These cases are documented and are awaiting Cypress automation.
        """
    ```
 
-4. Verify successful login for multiple users.
+4. Verificar o login com sucesso de vários usuários.
 
    ```gherkin
-   Scenario: Log in successfully with each account from the credentials fixture
-     Given the credentials fixture contains several registered accounts
-     When I send a POST request to "/api/users/login" for each account
-     Then the response status code should be 200 for each login
-     And the response content type should be "application/json"
-     And each response body should contain the logged-in user's data and token
+   Cenário: Fazer login com sucesso com cada conta da fixture de credenciais
+     Dado que a fixture de credenciais contém várias contas cadastradas
+     Quando eu envio uma requisição POST para "/api/users/login" para cada conta
+     Então o status code da resposta deve ser 200 em cada login
+     E o content type da resposta deve ser "application/json"
+     E cada corpo de resposta deve conter os dados e o token do usuário logado
    ```
 
 ---
 
-- **GET /api/user**: Returns the authenticated user. The login spec checks this response after successful login with both the configured account and the fixture accounts.
+- **GET /api/user**: Retorna o usuário autenticado. O spec de login verifica essa resposta após o login com sucesso, tanto com a conta configurada quanto com as contas da fixture.
 
-1. Verify retrieval of the current user after login.
+1. Verificar a consulta do usuário atual após o login.
 
    ```gherkin
-   Feature: Current user API
-     As an authenticated user
-     I want to retrieve my own data
-     So that the application knows who is logged in
+   # language: pt
+   Funcionalidade: API do usuário atual
+     Como usuário autenticado
+     Eu quero consultar meus próprios dados
+     Para que a aplicação saiba quem está logado
 
-     Scenario: Retrieve the current user after login
-       Given I have logged in and received a JWT token
-       When I send a GET request to "/api/user" without a body and with the header:
+     Cenário: Consultar o usuário atual após o login
+       Dado que eu fiz login e recebi um token JWT
+       Quando eu envio uma requisição GET para "/api/user" sem corpo e com o header:
          | Authorization | Token <jwt> |
-       Then the response status code should be 200
-       And the response content type should be "application/json"
-       And the response body should match the schema:
+       Então o status code da resposta deve ser 200
+       E o content type da resposta deve ser "application/json"
+       E o corpo da resposta deve seguir o schema:
          """
          {
            "user": {
@@ -1099,176 +1163,178 @@ These cases are documented and are awaiting Cypress automation.
          """
    ```
 
-## Planning, desing and test analise for the Web
+## Planejamento, design e análise dos testes Web
 
-### Login Feature
+### Funcionalidade de Login
 
-#### Test Case
+#### Casos de Teste
 
-1.  Verify successful login with valid credentials
+1.  Verificar o login com sucesso usando credenciais válidas
 
     ```gherkin
-    Feature: Login
-      As a registered user
-      I want to sign in with my credentials
-      So that I can access my personal feed
+    # language: pt
+    Funcionalidade: Login
+      Como usuário cadastrado
+      Eu quero entrar com minhas credenciais
+      Para que eu possa acessar meu feed pessoal
 
-      Scenario: Successful login with valid credentials
-        Given I am a registered user with a valid email and password
-        And I am on the home page
-        When I click the "Sign in" link in the navbar
-        And I fill in the email field with my registered email
-        And I fill in the password field with my password
-        And I click the "Sign in" button
-        Then I should be logged in
-        And the "Your Feed" tab should be displayed and active
+      Cenário: Login com sucesso usando credenciais válidas
+        Dado que eu sou um usuário cadastrado com email e senha válidos
+        E eu estou na página inicial
+        Quando eu clico no link "Sign in" da navbar
+        E eu preencho o campo de email com meu email cadastrado
+        E eu preencho o campo de senha com minha senha
+        E eu clico no botão "Sign in"
+        Então eu devo estar logado
+        E a aba "Your Feed" deve estar visível e ativa
     ```
 
-2.  Verify rejects login with invalid credentials
+2.  Verificar se o login é rejeitado com credenciais inválidas
 
     ```gherkin
-    Scenario: Reject login with invalid credentials
-      Given I am on the home page
-      When I click the "Sign in" link in the navbar
-      And I fill in the email field with an unregistered email
-      And I fill in the password field with an invalid password
-      And I click the "Sign in" button
-      Then I should not be logged in
-      And I should see the error message "Email not found sign in first"
+    Cenário: Rejeitar o login com credenciais inválidas
+      Dado que eu estou na página inicial
+      Quando eu clico no link "Sign in" da navbar
+      E eu preencho o campo de email com um email não cadastrado
+      E eu preencho o campo de senha com uma senha inválida
+      E eu clico no botão "Sign in"
+      Então eu não devo estar logado
+      E eu devo ver a mensagem de erro "Email not found sign in first"
     ```
 
-3.  Verify rejects login with valid email and invalid password
+3.  Verificar se o login é rejeitado com email válido e senha inválida
 
     ```gherkin
-    Scenario: Reject login with a valid email and an invalid password
-      Given I am a registered user
-      And I am on the home page
-      When I click the "Sign in" link in the navbar
-      And I fill in the email field with my registered email
-      And I fill in the password field with an incorrect password
-      And I click the "Sign in" button
-      Then I should not be logged in
-      And I should see the error message "Wrong email/password combination"
+    Cenário: Rejeitar o login com email válido e senha inválida
+      Dado que eu sou um usuário cadastrado
+      E eu estou na página inicial
+      Quando eu clico no link "Sign in" da navbar
+      E eu preencho o campo de email com meu email cadastrado
+      E eu preencho o campo de senha com uma senha incorreta
+      E eu clico no botão "Sign in"
+      Então eu não devo estar logado
+      E eu devo ver a mensagem de erro "Wrong email/password combination"
     ```
 
-4.  Verify rejects login with invalid email and valid password
+4.  Verificar se o login é rejeitado com email inválido e senha válida
 
     ```gherkin
-    Scenario: Reject login with an invalid email and a valid password
-      Given I am a registered user
-      And I am on the home page
-      When I click the "Sign in" link in the navbar
-      And I fill in the email field with an unregistered email
-      And I fill in the password field with my password
-      And I click the "Sign in" button
-      Then I should not be logged in
-      And I should see the error message "Email not found sign in first"
+    Cenário: Rejeitar o login com email inválido e senha válida
+      Dado que eu sou um usuário cadastrado
+      E eu estou na página inicial
+      Quando eu clico no link "Sign in" da navbar
+      E eu preencho o campo de email com um email não cadastrado
+      E eu preencho o campo de senha com minha senha
+      E eu clico no botão "Sign in"
+      Então eu não devo estar logado
+      E eu devo ver a mensagem de erro "Email not found sign in first"
     ```
 
-5.  Verify rejects login with empty email and empty password values
+5.  Verificar se o login é rejeitado com email e senha vazios
 
     ```gherkin
-    Scenario: Reject login with empty email and empty password
-      Given I am on the home page
-      When I click the "Sign in" link in the navbar
-      And I leave the email field empty
-      And I leave the password field empty
-      And I click the "Sign in" button
-      Then the form should not be submitted
-      And the email field should display a required field validation message
+    Cenário: Rejeitar o login com email e senha vazios
+      Dado que eu estou na página inicial
+      Quando eu clico no link "Sign in" da navbar
+      E eu deixo o campo de email vazio
+      E eu deixo o campo de senha vazio
+      E eu clico no botão "Sign in"
+      Então o formulário não deve ser enviado
+      E o campo de email deve exibir uma mensagem de campo obrigatório
     ```
 
-6.  Verify rejects login with valid email and empty password
+6.  Verificar se o login é rejeitado com email válido e senha vazia
 
     ```gherkin
-    Scenario: Reject login with a valid email and an empty password
-      Given I am a registered user
-      And I am on the home page
-      When I click the "Sign in" link in the navbar
-      And I fill in the email field with my registered email
-      And I leave the password field empty
-      And I click the "Sign in" button
-      Then the form should not be submitted
-      And the password field should display a required field validation message
+    Cenário: Rejeitar o login com email válido e senha vazia
+      Dado que eu sou um usuário cadastrado
+      E eu estou na página inicial
+      Quando eu clico no link "Sign in" da navbar
+      E eu preencho o campo de email com meu email cadastrado
+      E eu deixo o campo de senha vazio
+      E eu clico no botão "Sign in"
+      Então o formulário não deve ser enviado
+      E o campo de senha deve exibir uma mensagem de campo obrigatório
     ```
 
-### Register Feature
+### Funcionalidade de Cadastro
 
-#### Test Case
+#### Casos de Teste
 
-1.  Verify if new user can be registered
+1.  Verificar se um novo usuário consegue se cadastrar
 
     ```gherkin
-    Feature: Register
-      As a new visitor
-      I want to create an account
-      So that I can access the application as an authenticated user
+    # language: pt
+    Funcionalidade: Cadastro
+      Como novo visitante
+      Eu quero criar uma conta
+      Para que eu possa acessar a aplicação como usuário autenticado
 
-      Scenario: Successful registration of a new user
-        Given I am on the home page
-        When I click the "Sign up" link in the navbar
-        And I fill in the username field with a unique username
-        And I fill in the email field with a unique email
-        And I fill in the password field with a valid password
-        And I click the "Sign up" button
-        Then I should be registered and logged in
-        And I should be redirected to the home page
-        And the "Your Feed" tab should be displayed and active
+      Cenário: Cadastro de um novo usuário com sucesso
+        Dado que eu estou na página inicial
+        Quando eu clico no link "Sign up" da navbar
+        E eu preencho o campo de username com um username único
+        E eu preencho o campo de email com um email único
+        E eu preencho o campo de senha com uma senha válida
+        E eu clico no botão "Sign up"
+        Então eu devo estar cadastrado e logado
+        E eu devo ser redirecionado para a página inicial
+        E a aba "Your Feed" deve estar visível e ativa
     ```
 
-2.  Verify if user is already registered for sign up
+2.  Verificar se o cadastro é rejeitado quando o usuário já está cadastrado
 
     ```gherkin
-    Scenario: Reject registration with an already registered email
-      Given a user is already registered with my email
-      And I am on the home page
-      When I click the "Sign up" link in the navbar
-      And I fill in the username field with a new username
-      And I fill in the email field with the already registered email
-      And I fill in the password field with a valid password
-      And I click the "Sign up" button
-      Then I should not be registered
-      And I should see the error message "Email already exists.. try logging in"
+    Cenário: Rejeitar o cadastro com um email já cadastrado
+      Dado que já existe um usuário cadastrado com o meu email
+      E eu estou na página inicial
+      Quando eu clico no link "Sign up" da navbar
+      E eu preencho o campo de username com um novo username
+      E eu preencho o campo de email com o email já cadastrado
+      E eu preencho o campo de senha com uma senha válida
+      E eu clico no botão "Sign up"
+      Então eu não devo ser cadastrado
+      E eu devo ver a mensagem de erro "Email already exists.. try logging in"
     ```
 
-3.  Verify rejects sign up with empty username
+3.  Verificar se o cadastro é rejeitado com username vazio
 
     ```gherkin
-    Scenario: Reject registration with an empty username
-      Given I am on the home page
-      When I click the "Sign up" link in the navbar
-      And I leave the username field empty
-      And I fill in the email field with a valid email
-      And I fill in the password field with a valid password
-      And I click the "Sign up" button
-      Then the form should not be submitted
-      And the username field should display a required field validation message
+    Cenário: Rejeitar o cadastro com username vazio
+      Dado que eu estou na página inicial
+      Quando eu clico no link "Sign up" da navbar
+      E eu deixo o campo de username vazio
+      E eu preencho o campo de email com um email válido
+      E eu preencho o campo de senha com uma senha válida
+      E eu clico no botão "Sign up"
+      Então o formulário não deve ser enviado
+      E o campo de username deve exibir uma mensagem de campo obrigatório
     ```
 
-4.  Verify rejects sign up with empty email
+4.  Verificar se o cadastro é rejeitado com email vazio
 
     ```gherkin
-    Scenario: Reject registration with an empty email
-      Given I am on the home page
-      When I click the "Sign up" link in the navbar
-      And I fill in the username field with a valid username
-      And I leave the email field empty
-      And I fill in the password field with a valid password
-      And I click the "Sign up" button
-      Then the form should not be submitted
-      And the email field should display a required field validation message
+    Cenário: Rejeitar o cadastro com email vazio
+      Dado que eu estou na página inicial
+      Quando eu clico no link "Sign up" da navbar
+      E eu preencho o campo de username com um username válido
+      E eu deixo o campo de email vazio
+      E eu preencho o campo de senha com uma senha válida
+      E eu clico no botão "Sign up"
+      Então o formulário não deve ser enviado
+      E o campo de email deve exibir uma mensagem de campo obrigatório
     ```
 
-5.  Verify rejects sign up with empty password
+5.  Verificar se o cadastro é rejeitado com senha vazia
 
     ```gherkin
-    Scenario: Reject registration with an empty password
-      Given I am on the home page
-      When I click the "Sign up" link in the navbar
-      And I fill in the username field with a valid username
-      And I fill in the email field with a valid email
-      And I leave the password field empty
-      And I click the "Sign up" button
-      Then the form should not be submitted
-      And the password field should display a required field validation message
+    Cenário: Rejeitar o cadastro com senha vazia
+      Dado que eu estou na página inicial
+      Quando eu clico no link "Sign up" da navbar
+      E eu preencho o campo de username com um username válido
+      E eu preencho o campo de email com um email válido
+      E eu deixo o campo de senha vazio
+      E eu clico no botão "Sign up"
+      Então o formulário não deve ser enviado
+      E o campo de senha deve exibir uma mensagem de campo obrigatório
     ```

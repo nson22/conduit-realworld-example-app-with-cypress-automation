@@ -8,6 +8,14 @@ loadEnv({ path: resolve(__dirname, "../.env"), quiet: true });
 module.exports = defineConfig({
   viewportWidth: 1920,
   viewportHeight: 1080,
+  reporter: "cypress-mochawesome-reporter",
+  reporterOptions: {
+    charts: true,
+    reportPageTitle: "Conduit-automation-tests",
+    embeddedScreenshots: true,
+    inlineAssets: true,
+    saveAllAttempts: false,
+  },
   e2e: {
     watchForFileChanges: false,
     env: {
@@ -27,7 +35,7 @@ module.exports = defineConfig({
       hideCredentials: true,
     },
     setupNodeEvents(on, config) {
-      // implement node event listeners here
+      require("cypress-mochawesome-reporter/plugin")(on);
     },
   },
 });
