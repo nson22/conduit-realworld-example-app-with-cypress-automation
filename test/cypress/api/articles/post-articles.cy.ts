@@ -1,7 +1,7 @@
 import { createArticle } from "../../support/common/article";
 
 describe("POST /api/articles", () => {
-  it("rejects an unauthenticated request", () => {
+  it("rejeita uma requisição não autenticada", () => {
     cy.postRequest({
       url: "/api/articles",
       body: { article: createArticle() },
@@ -14,7 +14,7 @@ describe("POST /api/articles", () => {
     });
   });
 
-  context("authenticated requests", () => {
+  context("requisições autenticadas", () => {
     beforeEach(() => {
       cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
         cy.login(EMAIL, PASSWORD).then((response) => {
@@ -26,7 +26,7 @@ describe("POST /api/articles", () => {
       });
     });
 
-    it("rejects a second article with the same title", () => {
+    it("rejeita um segundo artigo com o mesmo título", () => {
       const body = { article: createArticle() };
 
       cy.get<Record<string, string>>("@articleHeaders").then((headers) => {
@@ -55,7 +55,7 @@ describe("POST /api/articles", () => {
       { field: "body", message: "An article body is required" },
     ]) {
       for (const variant of ["missing", "empty"]) {
-        it(`rejects an article with a ${variant} ${field}`, () => {
+        it(`rejeita um artigo com ${field} ${variant === "missing" ? "ausente" : "vazio"}`, () => {
           const validArticle = createArticle();
           const article =
             variant === "missing"
@@ -82,10 +82,10 @@ describe("POST /api/articles", () => {
     }
 
     for (const { label, body } of [
-      { label: "a missing article object", body: {} },
-      { label: "a null article object", body: { article: null } },
+      { label: "objeto article ausente", body: {} },
+      { label: "objeto article nulo", body: { article: null } },
     ]) {
-      it(`rejects a request with ${label}`, () => {
+      it(`rejeita uma requisição com ${label}`, () => {
         cy.get<Record<string, string>>("@articleHeaders").then((headers) => {
           cy.postRequest({ url: "/api/articles", headers, body }).then(
             (response) => {
@@ -100,10 +100,10 @@ describe("POST /api/articles", () => {
     }
 
     for (const { label, tagList } of [
-      { label: "a string tagList", tagList: "testing" },
-      { label: "a non-string tag", tagList: [123] },
+      { label: "uma tagList do tipo string", tagList: "testing" },
+      { label: "uma tag que não é string", tagList: [123] },
     ]) {
-      it(`rejects ${label} without saving the article`, () => {
+      it(`rejeita ${label} sem salvar o artigo`, () => {
         const slug = `invalid-tags-${Cypress._.random(100000, 999999)}-${Date.now()}`;
         const article = { ...createArticle(), title: slug, tagList };
 
@@ -134,7 +134,7 @@ describe("POST /api/articles", () => {
     }
 
     for (const variant of ["empty", "omitted"]) {
-      it(`creates an article with an ${variant} tagList`, () => {
+      it(`cria um artigo com tagList ${variant === "empty" ? "vazia" : "omitida"}`, () => {
         const { title, description, body } = createArticle();
         const fields = { title, description, body };
         const article =
@@ -157,7 +157,7 @@ describe("POST /api/articles", () => {
       });
     }
 
-    it("creates an article and persists the submitted fields and tags", () => {
+    it("cria um artigo e persiste os campos e tags enviados", () => {
       const { title, description, body } = createArticle();
       const fields = { title, description, body };
       const tagList = ["testing", "automation"];

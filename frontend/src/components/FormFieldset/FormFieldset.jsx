@@ -22,7 +22,6 @@ function FormFieldset({
         required={required}
         type={type}
         value={value}
-        data-cy={`${name}Input`}
       />
       {children}
     </fieldset>

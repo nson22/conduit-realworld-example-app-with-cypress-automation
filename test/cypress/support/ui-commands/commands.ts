@@ -1,5 +1,11 @@
-Cypress.Commands.add("getByDataCy", (selector, ...args) => {
-  return cy.get(`[data-cy=${selector}]`, ...args);
+import { ElementName, selectors } from "./selectors";
+
+Cypress.Commands.add("getElement", (name: ElementName) => {
+  const target = selectors[name];
+
+  return typeof target === "string"
+    ? cy.get(target)
+    : cy.contains(target.selector, target.text);
 });
 
 Cypress.Commands.add(

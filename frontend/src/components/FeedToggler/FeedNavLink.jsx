@@ -12,7 +12,6 @@ function FeedNavLink({ icon, name, text }) {
       <button
         className={`nav-link ${tabName === name ? "active" : ""}`}
         onClick={handleClick}
-        data-cy={`${name.trim()}Tab`}
       >
         {icon && <i className="ion-pound"></i>} {text}
       </button>

@@ -27,7 +27,7 @@ describe("PUT /api/articles/{slug}", () => {
     });
   });
 
-  it("rejects an unauthenticated request", () => {
+  it("rejeita uma requisição não autenticada", () => {
     cy.get<ArticleSetup>("@articleSetup").then(({ url }) => {
       cy.putRequest({
         url,
@@ -42,7 +42,7 @@ describe("PUT /api/articles/{slug}", () => {
     });
   });
 
-  it("returns 404 for a nonexistent slug", () => {
+  it("retorna 404 para um slug inexistente", () => {
     cy.get<ArticleSetup>("@articleSetup").then(({ url, headers }) => {
       cy.putRequest({
         url: `${url}-missing-${Date.now()}`,
@@ -57,7 +57,7 @@ describe("PUT /api/articles/{slug}", () => {
     });
   });
 
-  it("rejects an update by a different user", () => {
+  it("rejeita a atualização feita por outro usuário", () => {
     cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
       cy.createUser(EMAIL, PASSWORD).then((registration) => {
         expect(registration.status, "second user registration").to.eq(201);
@@ -83,10 +83,10 @@ describe("PUT /api/articles/{slug}", () => {
   });
 
   for (const { label, body } of [
-    { label: "a missing article object", body: {} },
-    { label: "a null article object", body: { article: null } },
+    { label: "objeto article ausente", body: {} },
+    { label: "objeto article nulo", body: { article: null } },
   ]) {
-    it(`rejects an update with ${label}`, () => {
+    it(`rejeita uma atualização com ${label}`, () => {
       cy.get<ArticleSetup>("@articleSetup").then(({ url, headers }) => {
         cy.putRequest({ url, headers, body }).then((response) => {
           expect(response.status).to.be.within(400, 499);
@@ -115,7 +115,7 @@ describe("PUT /api/articles/{slug}", () => {
   ];
 
   for (const field of fields) {
-    it(`preserves ${field} when sent as an empty string`, () => {
+    it(`mantém ${field} quando enviado como string vazia`, () => {
       cy.get<ArticleSetup>("@articleSetup").then(({ url, headers }) => {
         const article = Cypress._.set({}, field, "");
 
@@ -139,7 +139,7 @@ describe("PUT /api/articles/{slug}", () => {
     });
   }
 
-  it("updates the article and persists the changes under the new slug", () => {
+  it("atualiza o artigo e persiste as alterações no novo slug", () => {
     const { title, description, body } = createArticle();
     const changes = { title, description, body };
 
@@ -167,7 +167,7 @@ describe("PUT /api/articles/{slug}", () => {
     });
   });
 
-  it("updates only the description and preserves the other article fields", () => {
+  it("atualiza apenas a descrição e mantém os demais campos do artigo", () => {
     cy.get<ArticleSetup>("@articleSetup").then(({ original, url, headers }) => {
       const description = `Updated description for ${original.slug}`;
       const expected = {

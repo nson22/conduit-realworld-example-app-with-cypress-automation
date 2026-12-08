@@ -13,7 +13,7 @@ function AuthPageContainer({ children, error, path, text, title }) {
 
           {error && (
             <ul className="error-messages">
-              <li data-cy="errorMessages">{error}</li>
+              <li>{error}</li>
             </ul>
           )}
 

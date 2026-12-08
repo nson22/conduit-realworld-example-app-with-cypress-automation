@@ -3,9 +3,9 @@ import { userSchema } from "../../support/common/schemas/user-schema";
 
 const ajv = new Ajv();
 
-describe("Users API tests", () => {
-  context("invalid scenarios for endpoint /api/users/login", () => {
-    it("rejects login with an unrecognized email address", () => {
+describe("Testes da API de usuários", () => {
+  context("cenários inválidos do endpoint /api/users/login", () => {
+    it("rejeita login com email não reconhecido", () => {
       cy.env(["PASSWORD"]).then(({ PASSWORD }) => {
         const email = `unknown-${Date.now()}@example.com`;
 
@@ -21,7 +21,7 @@ describe("Users API tests", () => {
       });
     });
 
-    it("rejects login with a malformed email address", () => {
+    it("rejeita login com email mal formatado", () => {
       cy.env(["PASSWORD"]).then(({ PASSWORD }) => {
         cy.login(`malformed-email-${Date.now()}`, PASSWORD).then((response) => {
           expect(response.status).to.eq(404);
@@ -35,7 +35,7 @@ describe("Users API tests", () => {
       });
     });
 
-    it("rejects login with an incorrect password", () => {
+    it("rejeita login com senha incorreta", () => {
       cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
         cy.createUser(EMAIL, PASSWORD).then((response) => {
           expect(response.status, "initial response").to.eq(201);
@@ -58,18 +58,18 @@ describe("Users API tests", () => {
       });
     });
 
-    it("rejects login with missing, empty, or null credentials", () => {
+    it("rejeita login com credenciais ausentes, vazias ou nulas", () => {
       cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
         cy.createUser(EMAIL, PASSWORD).then((registration) => {
           expect(registration.status, "initial registration").to.eq(201);
           const { email } = registration.body.user;
           const cases = [
-            { label: "missing email", user: { password: PASSWORD } },
-            { label: "empty email", user: { email: "", password: PASSWORD } },
-            { label: "null email", user: { email: null, password: PASSWORD } },
-            { label: "missing password", user: { email } },
-            { label: "empty password", user: { email, password: "" } },
-            { label: "null password", user: { email, password: null } },
+            { label: "email ausente", user: { password: PASSWORD } },
+            { label: "email vazio", user: { email: "", password: PASSWORD } },
+            { label: "email nulo", user: { email: null, password: PASSWORD } },
+            { label: "senha ausente", user: { email } },
+            { label: "senha vazia", user: { email, password: "" } },
+            { label: "senha nula", user: { email, password: null } },
           ];
 
           cases.forEach(({ label, user }) => {
@@ -86,7 +86,7 @@ describe("Users API tests", () => {
       });
     });
 
-    it("rejects login with a missing or null user object", () => {
+    it("rejeita login com objeto user ausente ou nulo", () => {
       [{}, { user: null }].forEach((body) => {
         cy.postRequest({ url: "/api/users/login", body }).then((response) => {
           const label = JSON.stringify(body);
@@ -99,8 +99,8 @@ describe("Users API tests", () => {
     });
   });
 
-  context("valid scenarios for endpoint /api/users/login", () => {
-    it("Verify successful login with valid credentials", () => {
+  context("cenários válidos do endpoint /api/users/login", () => {
+    it("Verificar o login com sucesso usando credenciais válidas", () => {
       cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
         cy.createUser(EMAIL, PASSWORD).then((registration) => {
           expect(registration.status, "initial registration").to.eq(201);

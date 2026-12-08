@@ -1,4 +1,4 @@
-## Executando os Testes
+# Executando os Testes
 
 ### Pré-requisitos
 
@@ -56,10 +56,10 @@ DEV_TEST_PASSWORD=password123
 
 2. Na pasta `test`, execute um dos comandos abaixo.
 
-   | Comando | O que faz |
-   | --- | --- |
-   | `npm run open:e2e:local` | Abre o Cypress runner com a configuração local (`cypress_dev.config.ts`). |
-   | `npm run run:e2e:local` | Executa todos os testes em modo headless com a configuração local e gera o report. |
+   | Comando                  | O que faz                                                                          |
+   | ------------------------ | ---------------------------------------------------------------------------------- |
+   | `npm run open:e2e:local` | Abre o Cypress runner com a configuração local (`cypress_dev.config.ts`).          |
+   | `npm run run:e2e:local`  | Executa todos os testes em modo headless com a configuração local e gera o report. |
 
 ### Executando um spec ou uma pasta
 
@@ -95,7 +95,7 @@ O projeto usa **Custom Commands** em vez de Page Objects. Os passos reutilizáve
   - Os comandos de requisição (`cy.getRequest`, `cy.postRequest`, `cy.putRequest`, `cy.patchRequest` e `cy.deleteRequest`) enviam as requisições.
   - Os comandos de preparação (`cy.login`, `cy.createUser` e `cy.createArticle`) criam pela API os dados de que cada teste precisa, para que os testes não dependam uns dos outros.
 - **Testes Web**
-  - `cy.getByDataCy` seleciona elementos pelo atributo `data-cy`.
+  - `cy.getElement` seleciona elementos pelo nome, por exemplo `cy.getElement("emailInput")`. Os nomes e seletores ficam centralizados em `ui-commands/selectors.ts`, e os seletores usam atributos e textos que existem tanto na aplicação local quanto na de produção (`name` dos campos, `href` dos links, classes CSS e textos dos botões). Se a tela mudar, basta ajustar o seletor nesse arquivo.
   - `cy.loginWithSession` faz login pela API e guarda a sessão com `cy.session`.
 - **Dados de teste**: as fábricas em `support/common/` geram dados novos com Faker a cada execução, e os schemas ajv em `support/common/schemas/` validam as respostas da API.
 - **Organização**: os specs de API são agrupados por recurso e nomeados pelo método HTTP e endpoint (`post-articles.cy.ts` testa `POST /api/articles`). Os specs Web são agrupados por página.
@@ -115,6 +115,7 @@ test/
 │   ├── support/
 │   │   ├── api-commands/         # Custom commands de API e seus tipos
 │   │   ├── ui-commands/          # Custom commands de UI e seus tipos
+│   │   │   └── selectors.ts      # Mapa de seletores dos elementos das telas
 │   │   ├── common/               # Fábricas de dados de teste (Faker)
 │   │   │   └── schemas/          # Schemas das respostas (ajv)
 │   │   └── e2e.ts                # Carrega os comandos e plugins antes de cada spec
@@ -131,20 +132,20 @@ Esta seção descreve os plugins adicionados ao projeto de testes e as melhorias
 
 ### Plugins
 
-| Plugin | O que faz neste projeto |
-| --- | --- |
-| [cypress-plugin-api](https://github.com/filiphric/cypress-plugin-api) | Mostra cada requisição e resposta da API (método, URL, headers, body e status) dentro do Cypress runner. `requestMode: true` aplica essa visualização a todo `cy.request`, e `hideCredentials: true` esconde tokens e senhas na visualização. |
-| [cypress-mochawesome-reporter](https://github.com/LironEr/cypress-mochawesome-reporter) | Gera um report HTML da execução dos testes, com gráficos e screenshots das falhas, em `cypress/reports/`. Está habilitado em `cypress_dev.config.ts` e `cypress_prod.config.ts`. |
-| [@faker-js/faker](https://fakerjs.dev/) | Gera dados de teste aleatórios, como títulos, descrições, corpos e tags de artigos e nomes de usuário, para que cada execução use dados novos e os testes não dependam uns dos outros. |
-| [ajv](https://ajv.js.org/) | Valida o corpo das respostas da API contra schemas JSON, o que verifica todo o contrato da resposta (campos e tipos), e não apenas o status code. |
-| [dotenv](https://github.com/motdotla/dotenv) | Carrega as credenciais do usuário de teste do arquivo `.env` na raiz do repositório, para que nenhuma senha fique escrita no código. |
-| [TypeScript](https://www.typescriptlang.org/) | Specs, comandos e fábricas de dados são escritos em TypeScript, com requisições e respostas tipadas (`ArticleRequest`, `ArticleResponse`, `UsersRequest` e `UsersResponse`). |
+| Plugin                                                                                  | O que faz neste projeto                                                                                                                                                                                                                       |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [cypress-plugin-api](https://github.com/filiphric/cypress-plugin-api)                   | Mostra cada requisição e resposta da API (método, URL, headers, body e status) dentro do Cypress runner. `requestMode: true` aplica essa visualização a todo `cy.request`, e `hideCredentials: true` esconde tokens e senhas na visualização. |
+| [cypress-mochawesome-reporter](https://github.com/LironEr/cypress-mochawesome-reporter) | Gera um report HTML da execução dos testes, com gráficos e screenshots das falhas, em `cypress/reports/`. Está habilitado em `cypress_dev.config.ts` e `cypress_prod.config.ts`.                                                              |
+| [@faker-js/faker](https://fakerjs.dev/)                                                 | Gera dados de teste aleatórios, como títulos, descrições, corpos e tags de artigos e nomes de usuário, para que cada execução use dados novos e os testes não dependam uns dos outros.                                                        |
+| [ajv](https://ajv.js.org/)                                                              | Valida o corpo das respostas da API contra schemas JSON, o que verifica todo o contrato da resposta (campos e tipos), e não apenas o status code.                                                                                             |
+| [dotenv](https://github.com/motdotla/dotenv)                                            | Carrega as credenciais do usuário de teste do arquivo `.env` na raiz do repositório, para que nenhuma senha fique escrita no código.                                                                                                          |
+| [TypeScript](https://www.typescriptlang.org/)                                           | Specs, comandos e fábricas de dados são escritos em TypeScript, com requisições e respostas tipadas (`ArticleRequest`, `ArticleResponse`, `UsersRequest` e `UsersResponse`).                                                                  |
 
 ### Melhorias
 
 - **Custom commands de API** (`cypress/support/api-commands/`): `getRequest`, `postRequest`, `putRequest`, `patchRequest` e `deleteRequest` encapsulam o `cy.request` com as configurações padrão. `login`, `createUser` e `createArticle` preparam os dados de teste pela API, sem passar pela interface.
-- **Custom commands de UI** (`cypress/support/ui-commands/`): `getByDataCy` seleciona elementos pelo atributo `data-cy`, e `loginWithSession` faz login pela API e guarda a sessão com `cy.session`.
-- **Atributos `data-cy` no frontend**: os formulários, botões, links da navbar e abas do feed da aplicação receberam atributos `data-cy`. Os testes Web usam esses atributos como seletores estáveis, que não quebram quando textos ou classes CSS mudam.
+- **Custom commands de UI** (`cypress/support/ui-commands/`): `getElement` seleciona elementos pelo nome definido no mapa de seletores, e `loginWithSession` faz login pela API e guarda a sessão com `cy.session`.
+- **Mapa de seletores** (`cypress/support/ui-commands/selectors.ts`): todos os seletores dos testes Web ficam em um único arquivo. Eles usam apenas atributos e textos que já existem na aplicação, sem depender de mudanças no frontend, por isso os mesmos testes rodam na aplicação local e na de produção. O tipo `ElementName` faz o editor acusar um nome de elemento inexistente antes da execução.
 - **Fábricas de dados e schemas** (`cypress/support/common/`): `createArticle` e `createUser` montam os corpos das requisições com Faker, e `schemas/` guarda os schemas ajv de artigos e usuários.
 - **Testes orientados a dados**: vários specs de API percorrem listas de casos, como cada campo obrigatório, cada valor vazio e cada parâmetro de filtro, para cobrir muitas variações sem duplicar código.
 - **Casos de teste em Gherkin**: todos os casos de teste de API e Web deste README estão escritos como cenários Gherkin (Dado / Quando / Então).

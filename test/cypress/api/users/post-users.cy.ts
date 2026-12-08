@@ -4,9 +4,9 @@ import { createUser } from "../../support/common/users";
 
 const ajv = new Ajv();
 
-describe("Users API tests", () => {
-  context("invalid scenarios for endpoint /api/users", () => {
-    it("rejects registration with an already registered email", () => {
+describe("Testes da API de usuários", () => {
+  context("cenários inválidos do endpoint /api/users", () => {
+    it("rejeita cadastro com email já cadastrado", () => {
       cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
         cy.createUser(EMAIL, PASSWORD).then((registration) => {
           expect(registration.status, "initial registration").to.eq(201);
@@ -30,7 +30,7 @@ describe("Users API tests", () => {
       });
     });
 
-    it("rejects registration with an already registered username", () => {
+    it("rejeita cadastro com username já cadastrado", () => {
       cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
         cy.createUser(EMAIL, PASSWORD).then((registration) => {
           expect(registration.status, "initial registration").to.eq(201);
@@ -56,7 +56,7 @@ describe("Users API tests", () => {
     });
 
     Cypress._.each(["username", "email", "password"], (field) => {
-      it(`rejects user creation without ${field}`, () => {
+      it(`rejeita a criação de usuário sem ${field}`, () => {
         cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
           const { user } = createUser(EMAIL, PASSWORD);
 
@@ -76,9 +76,9 @@ describe("Users API tests", () => {
       });
     });
     Cypress._.each([{}, { user: null }], (body) => {
-      const scenario = "user" in body ? "a null user object" : "no user object";
+      const scenario = "user" in body ? "objeto user nulo" : "objeto user ausente";
 
-      it(`rejects registration with ${scenario}`, () => {
+      it(`rejeita cadastro com ${scenario}`, () => {
         cy.postRequest({ url: "/api/users", body }).then((response) => {
           expect(response.status).to.be.within(400, 499);
           expect(response.headers["content-type"]).to.include(
@@ -90,9 +90,9 @@ describe("Users API tests", () => {
 
     Cypress._.each(["username", "email", "password"], (field) => {
       Cypress._.each(
-        { empty: "", null: null, "whitespace-only": "   " },
+        { vazio: "", nulo: null, "só com espaços": "   " },
         (value, label) => {
-          it(`rejects registration with a ${label} ${field}`, () => {
+          it(`rejeita cadastro com ${field} ${label}`, () => {
             cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
               const { user } = createUser(
                 EMAIL.replace("@", `-${Date.now()}@`),
@@ -117,7 +117,7 @@ describe("Users API tests", () => {
       );
     });
 
-    it("rejects registration with a malformed email address", () => {
+    it("rejeita cadastro com email mal formatado", () => {
       cy.env(["PASSWORD"]).then(({ PASSWORD }) => {
         const body = createUser(`malformed-email-${Date.now()}`, PASSWORD);
 
@@ -134,8 +134,8 @@ describe("Users API tests", () => {
     });
   });
 
-  context("valid scenarios for endpoint /api/users", () => {
-    it("verify a new user registration", () => {
+  context("cenários válidos do endpoint /api/users", () => {
+    it("Verificar o cadastro de um novo usuário", () => {
       cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
         const body = createUser(
           EMAIL.replace("@", `-${Date.now()}@`),

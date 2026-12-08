@@ -4,7 +4,7 @@ import { articleSchema } from "../../support/common/schemas/article-schema";
 
 const ajv = new Ajv({ allErrors: true });
 
-describe("Articles API tests", () => {
+describe("Testes da API de artigos", () => {
   beforeEach(() => {
     cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
       cy.login(EMAIL, PASSWORD).then((response) => {
@@ -13,8 +13,8 @@ describe("Articles API tests", () => {
     });
   });
 
-  context("invalid scenarios for endpoint /api/articles/{slug}", () => {
-    it("Verify that unauthenticated requests are rejected.", () => {
+  context("cenários inválidos do endpoint /api/articles/{slug}", () => {
+    it("Verificar se requisições não autenticadas são rejeitadas.", () => {
       cy.getRequest({
         url: `/api/articles/${encodeURIComponent("slug")}`,
         headers: {
@@ -31,7 +31,7 @@ describe("Articles API tests", () => {
       });
     });
 
-    it("Verify handling of unexpected errors.", () => {
+    it("Verificar o tratamento de erros inesperados.", () => {
       cy.get("@authToken").then((authToken) => {
         cy.getRequest({
           url: `/api/articles/${encodeURIComponent("slug")}`,
@@ -54,8 +54,8 @@ describe("Articles API tests", () => {
     });
   });
 
-  context("valid scenarios for endpoint /api/articles/{slug}", () => {
-    it("Verify successful article retrieval.", () => {
+  context("cenários válidos do endpoint /api/articles/{slug}", () => {
+    it("Verificar a consulta de artigo com sucesso.", () => {
       cy.get("@authToken").then((authToken) => {
         cy.createArticle(authToken).then((response) => {
           const slug = response.body.article.slug;

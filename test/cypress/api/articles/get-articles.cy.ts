@@ -8,7 +8,7 @@ import { articleSchema } from "../../support/common/schemas/article-schema";
 
 const ajv = new Ajv({ allErrors: true });
 
-describe("Articles API tests", () => {
+describe("Testes da API de artigos", () => {
   beforeEach(() => {
     cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
       cy.login(EMAIL, PASSWORD).then((response) => {
@@ -17,9 +17,9 @@ describe("Articles API tests", () => {
     });
   });
 
-  context("invalid scenarios for endpoint /api/articles", () => {
+  context("cenários inválidos do endpoint /api/articles", () => {
     // FIXME: Check with PO if the endpoint require token authentication or not
-    it("verify that unauthenticated requests are rejected.", () => {
+    it("Verificar se requisições não autenticadas são rejeitadas.", () => {
       cy.getRequest({
         url: "/api/articles",
       }).then((response) => {
@@ -35,7 +35,7 @@ describe("Articles API tests", () => {
 
     // FIXME: Check with PO if the endpoint require token authentication or not and if make sense 422 Unexpected error response
     Cypress._.each(["tag", "author", "favorited"], (param) => {
-      it(`verify that unauthenticated requests are rejected (in the ${param} scenario).`, () => {
+      it(`Verificar se requisições não autenticadas são rejeitadas (no cenário ${param}).`, () => {
         const article: ArticleRequest = createArticle();
 
         cy.get("@authToken").then((authToken) => {
@@ -70,10 +70,10 @@ describe("Articles API tests", () => {
     });
   });
 
-  context("valid scenarios for endpoint /api/articles", () => {
+  context("cenários válidos do endpoint /api/articles", () => {
     // FIXME: The API return a worng status code for a http GET method
     Cypress._.each(["author", "tag"], (param) => {
-      it(`verify filtering by ${param}`, () => {
+      it(`Verificar o filtro por ${param}`, () => {
         cy.get("@authToken").then((authToken) => {
           cy.createArticle(authToken).then((response) => {
             expect(
@@ -115,7 +115,7 @@ describe("Articles API tests", () => {
       });
     });
 
-    it("verify filtering by the user who favorited the articles.", () => {
+    it("Verificar o filtro pelo usuário que favoritou os artigos.", () => {
       cy.get("@authToken").then((authToken) => {
         const headers = { Authorization: `Bearer ${authToken}` };
 
@@ -156,7 +156,7 @@ describe("Articles API tests", () => {
       });
     });
 
-    it("verify result pagination.", () => {
+    it("Verificar a paginação dos resultados.", () => {
       cy.get("@authToken").then((authToken) => {
         cy.createArticle(authToken).then(() => {
           cy.getRequest({
@@ -186,7 +186,7 @@ describe("Articles API tests", () => {
       });
     });
 
-    it("verify the results limit per page.", () => {
+    it("Verificar o limite de resultados por página.", () => {
       cy.get("@authToken").then((authToken) => {
         cy.createArticle(authToken).then(() => {
           cy.getRequest({
@@ -218,7 +218,7 @@ describe("Articles API tests", () => {
       });
     });
 
-    it("verify result pagination (with limit and offset).", () => {
+    it("Verificar a paginação dos resultados (com limit e offset).", () => {
       cy.get("@authToken").then((authToken) => {
         const LIMIT = Cypress._.random(1, 10);
         const OFFSET = Cypress._.random(1, 10);
@@ -255,7 +255,7 @@ describe("Articles API tests", () => {
       });
     });
 
-    it("verify article listing for authenticated requests.", () => {
+    it("Verificar a listagem de artigos para requisições autenticadas.", () => {
       cy.get("@authToken").then((authToken) => {
         cy.createArticle(authToken);
 

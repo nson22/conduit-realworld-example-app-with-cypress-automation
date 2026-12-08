@@ -1,4 +1,4 @@
-describe("Articles API tests", () => {
+describe("Testes da API de artigos", () => {
   beforeEach(() => {
     cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
       cy.login(EMAIL, PASSWORD).then((response) => {
@@ -7,8 +7,8 @@ describe("Articles API tests", () => {
     });
   });
 
-  context("invalid scenarios for endpoint /api/articles/feed", () => {
-    it("Verify that unauthenticated requests are rejected.", () => {
+  context("cenários inválidos do endpoint /api/articles/feed", () => {
+    it("Verificar se requisições não autenticadas são rejeitadas.", () => {
       cy.get("@authToken").then((authToken) => {
         cy.getRequest({
           url: "/api/articles/feed",
@@ -29,7 +29,7 @@ describe("Articles API tests", () => {
       });
     });
 
-    it("Verify handling of unexpected errors.", () => {
+    it("Verificar o tratamento de erros inesperados.", () => {
       cy.get("@authToken").then((authToken) => {
         cy.getRequest({
           url: "/api/articles/feed",
@@ -55,9 +55,9 @@ describe("Articles API tests", () => {
     });
   });
 
-  context("valid scenarios for endpoint /api/articles/feed", () => {
+  context("cenários válidos do endpoint /api/articles/feed", () => {
     //TODO: Create seed data for articles and test the feed endpoint with valid data
-    it("Verify article listing for authenticated requests.", () => {
+    it("Verificar a listagem de artigos para requisições autenticadas.", () => {
       cy.get("@authToken").then((authToken) => {
         cy.getRequest({
           url: "/api/articles/feed",
@@ -75,29 +75,7 @@ describe("Articles API tests", () => {
       });
     });
 
-    it("Verify the results limit per page.", () => {
-      cy.get("@authToken").then((authToken) => {
-        cy.getRequest({
-          url: "/api/articles/feed",
-          headers: {
-            Authorization: `Bearer ${authToken}`,
-          },
-          qs: {
-            limit: 5,
-            offset: 0,
-          },
-        }).then((response) => {
-          expect(response.headers["content-type"]).to.include(
-            "application/json",
-          );
-          expect(response.status).to.eq(200);
-          expect(response.body).to.have.property("articles");
-          expect(response.body).to.have.property("articlesCount");
-        });
-      });
-    });
-
-    it("Verify result pagination.", () => {
+    it("Verificar o limite de resultados por página.", () => {
       cy.get("@authToken").then((authToken) => {
         cy.getRequest({
           url: "/api/articles/feed",
@@ -119,7 +97,29 @@ describe("Articles API tests", () => {
       });
     });
 
-    it("Verify result pagination (with limit and offset).", () => {
+    it("Verificar a paginação dos resultados.", () => {
+      cy.get("@authToken").then((authToken) => {
+        cy.getRequest({
+          url: "/api/articles/feed",
+          headers: {
+            Authorization: `Bearer ${authToken}`,
+          },
+          qs: {
+            limit: 5,
+            offset: 0,
+          },
+        }).then((response) => {
+          expect(response.headers["content-type"]).to.include(
+            "application/json",
+          );
+          expect(response.status).to.eq(200);
+          expect(response.body).to.have.property("articles");
+          expect(response.body).to.have.property("articlesCount");
+        });
+      });
+    });
+
+    it("Verificar a paginação dos resultados (com limit e offset).", () => {
       cy.get("@authToken").then((authToken) => {
         cy.getRequest({
           url: "/api/articles/feed",
