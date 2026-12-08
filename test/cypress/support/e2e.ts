@@ -15,6 +15,7 @@
 
 // Import commands.js using ES2015 syntax:
 import "./api-commands/commands";
+import "./ui-commands/commands";
 import "cypress-plugin-api";
 import "cypress-mochawesome-reporter/register";
 // Alternatively you can use CommonJS syntax:

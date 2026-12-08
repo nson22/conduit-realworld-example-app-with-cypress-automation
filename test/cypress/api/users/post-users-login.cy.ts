@@ -1,5 +1,5 @@
 import Ajv from "ajv";
-import { userSchema } from "../../fixtures/schemas/user-schema";
+import { userSchema } from "../../support/common/schemas/user-schema";
 
 const ajv = new Ajv();
 
@@ -57,7 +57,7 @@ describe("Users API tests", () => {
         });
       });
     });
-    
+
     it("rejects login with missing, empty, or null credentials", () => {
       cy.env(["EMAIL", "PASSWORD"]).then(({ EMAIL, PASSWORD }) => {
         cy.createUser(EMAIL, PASSWORD).then((registration) => {
@@ -73,12 +73,14 @@ describe("Users API tests", () => {
           ];
 
           cases.forEach(({ label, user }) => {
-            cy.postRequest({ url: "/api/users/login", body: { user } }).then((response) => {
-              expect(response.status, label).to.be.within(400, 499);
-              expect(response.headers["content-type"], label).to.include(
-                "application/json",
-              );
-            });
+            cy.postRequest({ url: "/api/users/login", body: { user } }).then(
+              (response) => {
+                expect(response.status, label).to.be.within(400, 499);
+                expect(response.headers["content-type"], label).to.include(
+                  "application/json",
+                );
+              },
+            );
           });
         });
       });

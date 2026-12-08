@@ -1,7 +1,6 @@
-import { createArticle } from "../../fixtures/article";
+import { createArticle } from "../../support/common/article";
 
 describe("POST /api/articles", () => {
-  
   it("rejects an unauthenticated request", () => {
     cy.postRequest({
       url: "/api/articles",
@@ -38,9 +37,13 @@ describe("POST /api/articles", () => {
 
           cy.postRequest(request).then((response) => {
             expect(response.status).to.eq(422);
-            expect(response.headers["content-type"]).to.include("application/json");
+            expect(response.headers["content-type"]).to.include(
+              "application/json",
+            );
             expect(response.body.errors.body).to.have.length(1);
-            expect(response.body.errors.body[0]).to.contain("Title already exists");
+            expect(response.body.errors.body[0]).to.contain(
+              "Title already exists",
+            );
           });
         });
       });
@@ -66,8 +69,12 @@ describe("POST /api/articles", () => {
               body: { article },
             }).then((response) => {
               expect(response.status).to.eq(422);
-              expect(response.headers["content-type"]).to.include("application/json");
-              expect(response.body).to.deep.equal({ errors: { body: [message] } });
+              expect(response.headers["content-type"]).to.include(
+                "application/json",
+              );
+              expect(response.body).to.deep.equal({
+                errors: { body: [message] },
+              });
             });
           });
         });
@@ -80,10 +87,14 @@ describe("POST /api/articles", () => {
     ]) {
       it(`rejects a request with ${label}`, () => {
         cy.get<Record<string, string>>("@articleHeaders").then((headers) => {
-          cy.postRequest({ url: "/api/articles", headers, body }).then((response) => {
-            expect(response.status).to.be.within(400, 499);
-            expect(response.headers["content-type"]).to.include("application/json");
-          });
+          cy.postRequest({ url: "/api/articles", headers, body }).then(
+            (response) => {
+              expect(response.status).to.be.within(400, 499);
+              expect(response.headers["content-type"]).to.include(
+                "application/json",
+              );
+            },
+          );
         });
       });
     }
@@ -102,11 +113,21 @@ describe("POST /api/articles", () => {
             headers,
             body: { article },
           }).then((response) => {
-            cy.getRequest({ url: `/api/articles/${slug}`, headers }).then((lookup) => {
-              expect(lookup.status, "article lookup after invalid creation").to.eq(404);
-              expect(response.status, "invalid tagList response").to.be.within(400, 499);
-              expect(response.headers["content-type"]).to.include("application/json");
-            });
+            cy.getRequest({ url: `/api/articles/${slug}`, headers }).then(
+              (lookup) => {
+                expect(
+                  lookup.status,
+                  "article lookup after invalid creation",
+                ).to.eq(404);
+                expect(
+                  response.status,
+                  "invalid tagList response",
+                ).to.be.within(400, 499);
+                expect(response.headers["content-type"]).to.include(
+                  "application/json",
+                );
+              },
+            );
           });
         });
       });
@@ -116,7 +137,8 @@ describe("POST /api/articles", () => {
       it(`creates an article with an ${variant} tagList`, () => {
         const { title, description, body } = createArticle();
         const fields = { title, description, body };
-        const article = variant === "empty" ? { ...fields, tagList: [] } : fields;
+        const article =
+          variant === "empty" ? { ...fields, tagList: [] } : fields;
 
         cy.get<Record<string, string>>("@articleHeaders").then((headers) => {
           cy.postRequest({
@@ -125,7 +147,9 @@ describe("POST /api/articles", () => {
             body: { article },
           }).then((response) => {
             expect(response.status).to.eq(201);
-            expect(response.headers["content-type"]).to.include("application/json");
+            expect(response.headers["content-type"]).to.include(
+              "application/json",
+            );
             expect(response.body.article).to.include(fields);
             expect(response.body.article.tagList).to.deep.equal([]);
           });
@@ -145,7 +169,9 @@ describe("POST /api/articles", () => {
           body: { article: { ...fields, tagList } },
         }).then((response) => {
           expect(response.status).to.eq(201);
-          expect(response.headers["content-type"]).to.include("application/json");
+          expect(response.headers["content-type"]).to.include(
+            "application/json",
+          );
           expect(response.body.article).to.include(fields);
           expect(response.body.article.tagList).to.have.members(tagList);
           const { slug } = response.body.article;

@@ -1,4 +1,4 @@
-import { ArticleResponse, createArticle } from "../../fixtures/article";
+import { ArticleResponse, createArticle } from "../../support/common/article";
 
 interface ArticleSetup {
   original: ArticleResponse;
@@ -29,15 +29,16 @@ describe("PUT /api/articles/{slug}", () => {
 
   it("rejects an unauthenticated request", () => {
     cy.get<ArticleSetup>("@articleSetup").then(({ url }) => {
-      cy.putRequest({ url, body: { article: { title: "Updated title" } } }).then(
-        (response) => {
-          expect(response.status).to.eq(401);
-          expect(response.headers["content-type"]).to.include("application/json");
-          expect(response.body).to.deep.equal({
-            errors: { body: ["You need to login first!"] },
-          });
-        },
-      );
+      cy.putRequest({
+        url,
+        body: { article: { title: "Updated title" } },
+      }).then((response) => {
+        expect(response.status).to.eq(401);
+        expect(response.headers["content-type"]).to.include("application/json");
+        expect(response.body).to.deep.equal({
+          errors: { body: ["You need to login first!"] },
+        });
+      });
     });
   });
 
@@ -69,7 +70,9 @@ describe("PUT /api/articles/{slug}", () => {
             body: { article: { title: "Updated title" } },
           }).then((response) => {
             expect(response.status).to.eq(403);
-            expect(response.headers["content-type"]).to.include("application/json");
+            expect(response.headers["content-type"]).to.include(
+              "application/json",
+            );
             expect(response.body).to.deep.equal({
               errors: { body: ["You are not the author of this article"] },
             });
@@ -87,16 +90,28 @@ describe("PUT /api/articles/{slug}", () => {
       cy.get<ArticleSetup>("@articleSetup").then(({ url, headers }) => {
         cy.putRequest({ url, headers, body }).then((response) => {
           expect(response.status).to.be.within(400, 499);
-          expect(response.headers["content-type"]).to.include("application/json");
+          expect(response.headers["content-type"]).to.include(
+            "application/json",
+          );
         });
       });
     });
   }
 
   const fields = [
-    "slug", "title", "description", "body", "tagList", "createdAt", "updatedAt",
-    "favorited", "favoritesCount", "author.username", "author.bio",
-    "author.image", "author.following",
+    "slug",
+    "title",
+    "description",
+    "body",
+    "tagList",
+    "createdAt",
+    "updatedAt",
+    "favorited",
+    "favoritesCount",
+    "author.username",
+    "author.bio",
+    "author.image",
+    "author.following",
   ];
 
   for (const field of fields) {
@@ -108,13 +123,17 @@ describe("PUT /api/articles/{slug}", () => {
           expect(current.status, "article before update").to.eq(200);
           const originalValue = Cypress._.get(current.body.article, field);
 
-          cy.putRequest({ url, headers, body: { article } }).then((response) => {
-            expect(response.status).to.eq(200);
-            expect(response.headers["content-type"]).to.include("application/json");
-            expect(Cypress._.get(response.body.article, field)).to.deep.equal(
-              originalValue,
-            );
-          });
+          cy.putRequest({ url, headers, body: { article } }).then(
+            (response) => {
+              expect(response.status).to.eq(200);
+              expect(response.headers["content-type"]).to.include(
+                "application/json",
+              );
+              expect(Cypress._.get(response.body.article, field)).to.deep.equal(
+                originalValue,
+              );
+            },
+          );
         });
       });
     });
@@ -128,7 +147,9 @@ describe("PUT /api/articles/{slug}", () => {
       cy.putRequest({ url, headers, body: { article: changes } }).then(
         (response) => {
           expect(response.status).to.eq(200);
-          expect(response.headers["content-type"]).to.include("application/json");
+          expect(response.headers["content-type"]).to.include(
+            "application/json",
+          );
           expect(response.body.article).to.include(changes);
           const { slug } = response.body.article;
           expect(slug).to.be.a("string").and.not.be.empty;

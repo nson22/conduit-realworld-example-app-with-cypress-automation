@@ -1,5 +1,5 @@
-import { ArticleRequest, createArticle } from "../../fixtures/article";
-import { createUser, UsersRequest } from "../../fixtures/users";
+import { ArticleRequest, createArticle } from "../common/article";
+import { createUser, UsersRequest } from "../common/users";
 
 Cypress.Commands.add(
   "getRequest",
@@ -69,7 +69,11 @@ Cypress.Commands.add("createUser", (email: string, password: string) => {
   const newEmail = user.email.replace("@", `${Date.now()}@`);
   user.email = newEmail;
 
-  cy.writeFile("fixture/newUserData.json", { newEmail }, { encoding: "utf-8" });
+  cy.writeFile(
+    "cypress/fixture/newUserData.json",
+    { newEmail },
+    { encoding: "utf-8" },
+  );
 
   cy.postRequest({
     url: "/api/users",

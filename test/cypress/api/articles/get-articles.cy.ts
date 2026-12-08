@@ -2,9 +2,9 @@ import {
   ArticleRequest,
   ArticleResponse,
   createArticle,
-} from "../../fixtures/article";
+} from "../../support/common/article";
 import Ajv from "ajv";
-import { articleSchema } from "../../fixtures/schemas/article-schema";
+import { articleSchema } from "../../support/common/schemas/article-schema";
 
 const ajv = new Ajv({ allErrors: true });
 

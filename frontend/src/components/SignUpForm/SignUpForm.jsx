@@ -56,7 +56,12 @@ function SignUpForm({ onError }) {
         value={password}
         handler={inputHandler}
       ></FormFieldset>
-      <button className="btn btn-lg btn-primary pull-xs-right">Sign up</button>
+      <button
+        className="btn btn-lg btn-primary pull-xs-right"
+        data-cy="signupButton"
+      >
+        Sign up
+      </button>
     </form>
   );
 }

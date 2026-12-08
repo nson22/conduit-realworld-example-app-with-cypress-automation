@@ -5,5 +5,5 @@
     "sourceMap": true,
     "types": ["cypress", "node", "cypress-plugin-api"]
   },
-  "include": ["**/*.ts", "cypress/fixtures/article.ts"]
+  "include": ["**/*.ts", "cypress/support/common/article.ts"]
 }
