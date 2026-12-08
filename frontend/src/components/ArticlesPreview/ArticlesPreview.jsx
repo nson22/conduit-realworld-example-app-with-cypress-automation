@@ -43,9 +43,7 @@ function ArticlesPreview({ articles, loading, updateArticles }) {
   ) : loading ? (
     <div className="article-preview">Loading article...</div>
   ) : (
-    <div className="article-preview" data-cy="articlePreview">
-      No articles available.
-    </div>
+    <div className="article-preview">No articles available.</div>
   );
 }
 
